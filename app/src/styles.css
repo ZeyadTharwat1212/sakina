@@ -633,3 +633,5 @@ h1 { font-size: 1.6em; } h2 { font-size: 1.28em; } h3 { font-size: 1.02em; font-
 input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
 /* the selection bar always sits above the listening dock instead of sharing its spot */
 .multi-bar { bottom: calc(var(--tabbar-space) + 6px + var(--dock-h, 0px)); }
+/* consecutive form fields get air between them, so each label reads with its own input */
+.field + .field { margin-top: 14px; }

@@ -17,7 +17,9 @@ function Countdown({ to }: { to: Date }) {
   const now = useNow(1000);
   const s = Math.max(0, Math.floor((to.getTime() - now.getTime()) / 1000));
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-  return <div class="countdown num" aria-live="off">{num(String(h).padStart(2, '0'))}:{num(String(m).padStart(2, '0'))}:{num(String(sec).padStart(2, '0'))}</div>;
+  // every digit sits in a fixed-width cell so the Kufic numerals do not jitter each second
+  const txt = `${num(String(h).padStart(2, '0'))}:${num(String(m).padStart(2, '0'))}:${num(String(sec).padStart(2, '0'))}`;
+  return <div class="countdown" dir="ltr" aria-live="off" aria-label={txt}>{[...txt].map((c, i) => <span key={i} class={c === ':' ? 'cc' : 'cd'} aria-hidden="true">{c}</span>)}</div>;
 }
 
 /** Deterministic "ayah of the day": walks the mushaf one ayah per day (no random verses, no generated text). */
@@ -79,39 +81,38 @@ export function Today() {
 
   return (
     <main class="screen">
-      {/* Hero: time-of-day scene, next prayer, date */}
-      <section class={`hero-card scene-${scene} art-host`} onClick={() => navigate('/prayer')} role="button" tabIndex={0}>
-        <span class="art-layer pattern-star" aria-hidden="true" style="opacity:.07" />
-        <span class="art-layer arch-band" aria-hidden="true" style="opacity:.12" />
-        <div class="row between" style="align-items:flex-start">
-          <div>
-            <div class="muted small">{fmtDate(now, tz)}</div>
-            <div class="muted small">{formatHijri(hijri, isAr())}{flags.length ? ` · ${flags.join(' · ')}` : ''}</div>
-          </div>
-          <div class="row" style="gap:4px">
-            <button class="icon-btn" aria-label={t('search')} onClick={(e) => { e.stopPropagation(); navigate('/library/search'); }}><Icon name="search" /></button>
-            <button class="icon-btn" aria-label={t('settings')} onClick={(e) => { e.stopPropagation(); navigate('/settings'); }}><Icon name="settings" /></button>
-          </div>
+      {/* Date line, then the hero: a mihrab arch holding the next prayer */}
+      <div class="home-date">
+        <div><strong>{formatHijri(hijri, isAr())}</strong><small class="muted">{fmtDate(now, tz)}{flags.length ? ` · ${flags.join(' · ')}` : ''}</small></div>
+        <div class="row" style="gap:0">
+          <button class="icon-btn" aria-label={t('search')} onClick={() => navigate('/library/search')}><Icon name="search" /></button>
+          <button class="icon-btn" aria-label={t('settings')} onClick={() => navigate('/settings')}><Icon name="settings" /></button>
         </div>
-        {next && loc ? (
-          <div style="text-align:center;margin:10px 0 6px">
-            <div class="muted">{t('nextPrayer')} · {loc.name}</div>
-            <div style="font-size:2em;font-weight:700;line-height:1.2">{t(next.name)} <span class="num" style="font-weight:500">{fmtTime(next.at, loc.tz)}</span></div>
-            <Countdown to={next.at} />
-            <small class="muted">{t('calculated')} · {isAr() ? method.ar : method.en}</small>
-          </div>
-        ) : (
-          <div style="text-align:center;margin:12px 0"><button class="btn" onClick={(e) => { e.stopPropagation(); navigate('/prayer/city'); }}>{t('chooseCity')}</button></div>
-        )}
-        {next && loc && (
-          <div class="prayer-strip">
-            {PRAYERS.map((p) => (
-              <div key={p} class={`ps ${p === next.name && !next.tomorrow ? 'on' : ''} ${p === 'sunrise' ? 'sunrise' : ''}`}>
-                <span class="small">{t(p)}</span><span class="num small">{fmtTime(next.day.times[p], loc.tz)}</span>
-              </div>
-            ))}
-          </div>
-        )}
+      </div>
+      <section class={`hero-card mihrab scene-${scene} art-host`} onClick={() => navigate('/prayer')} role="button" tabIndex={0}>
+        <span class="art-layer pattern-star" aria-hidden="true" style="opacity:.06" />
+        <svg class="arch-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100V34C0 15 28 7 50 0c22 7 50 15 50 34v66" /></svg>
+        <div class="hero-body">
+          {next && loc ? (
+            <>
+              <div class="muted">{t('nextPrayer')} · {loc.name}</div>
+              <div class="hero-next">{t(next.name)}<span class="num">{fmtTime(next.at, loc.tz)}</span></div>
+              <Countdown to={next.at} />
+              <small class="muted">{t('calculated')} · {isAr() ? method.ar : method.en}</small>
+            </>
+          ) : (
+            <div style="margin:12px 0"><button class="btn" onClick={(e) => { e.stopPropagation(); navigate('/prayer/city'); }}>{t('chooseCity')}</button></div>
+          )}
+          {next && loc && (
+            <div class="prayer-strip">
+              {PRAYERS.map((p) => (
+                <div key={p} class={`ps ${p === next.name && !next.tomorrow ? 'on' : ''} ${p === 'sunrise' ? 'sunrise' : ''}`}>
+                  <span class="small">{t(p)}</span><span class="num small">{fmtTime(next.day.times[p], loc.tz)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
 
       {loc && isLocationStale(loc) && <div style="margin-top:12px"><Notice action={t('update')} onAction={() => navigate('/prayer/city')}>{t('locationOld')}</Notice></div>}

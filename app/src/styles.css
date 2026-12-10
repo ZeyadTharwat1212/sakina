@@ -11,34 +11,39 @@
 @font-face { font-family: 'Noto Naskh Arabic'; src: url('/fonts/NotoNaskhArabic-VF.ttf') format('truetype'); font-weight: 400 700; font-display: swap; }
 @font-face { font-family: 'Amiri Quran'; src: url('/fonts/AmiriQuran.ttf') format('truetype'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'KFGQPC Hafs Smart'; src: url('/fonts/KFGQPC-HafsSmart.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Reem Kufi'; src: url('/fonts/ReemKufi-Arabic-VF.woff2') format('woff2'); font-weight: 400 700; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
+@font-face { font-family: 'Reem Kufi'; src: url('/fonts/ReemKufi-Latin-VF.woff2') format('woff2'); font-weight: 400 700; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+2215; }
 @font-face { font-family: 'KFGQPC Hafs'; src: url('/fonts/KFGQPC-Hafs.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 
 :root {
-  --bg: #F6F5F1;          /* warm neutral */
+  --bg: #F2F4F3;          /* marble: cool, not cream */
   --surface: #FFFFFF;
-  --surface-2: #EEEDE8;
-  --text: #22302B;        /* 13:1 */
-  --text-2: #51605A;      /* 6.5:1 */
-  --muted: #74817B;       /* 4.6:1 */
-  --primary: #2F6A59;     /* sage teal, 6.1:1 on bg */
-  --primary-soft: #E3EEE9;
+  --surface-2: #E7EBE9;
+  --text: #0E1F1A;        /* ink, 16:1 */
+  --text-2: #3D4C46;      /* 8.6:1 */
+  --muted: #62716B;       /* 5.0:1 on marble */
+  --primary: #0B4A3B;     /* the green of the mushaf binding, 9.9:1 */
+  --primary-soft: #DCE9E4;
   --on-primary: #FFFFFF;
-  --copper: #B08A3E;      /* decorative only */
-  --copper-text: #7D5F22; /* 5.4:1 */
-  --line: #E3E2DC;
-  --danger: #A2463A;
-  --warn-bg: #F7F0DF;
+  --copper: #C19A3B;      /* gilt — ornament, "now", "complete" */
+  --copper-text: #7A5B12; /* 5.9:1 */
+  --line: #D5DBD8;
+  --danger: #A23B2E;
+  --warn-bg: #F6EED9;
   --warn-text: #6B4F10;
-  --sunrise: #B8852F;
-  --quran-bg: #FBFAF6;
-  --quran-ink: #1F2A26;
-  --shadow: 0 1px 2px rgba(34,48,43,.04), 0 6px 16px rgba(34,48,43,.05);
-  --radius: 16px;
-  --radius-sm: 12px;
+  --sunrise: #A9741C;
+  --quran-bg: #FBFAF6;    /* the page itself stays paper */
+  --quran-ink: #16211D;
+  --hero-bg: #0B4A3B; --hero-ink: #FFFFFF; --hero-muted: #BFD6CE;
+  --shadow: none;
+  --float-shadow: 0 8px 24px rgba(14,31,26,.16);
+  --radius: 8px;
+  --radius-sm: 6px;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px;
   --tap: 46px;
   --motion: 200ms;
   --font-ui: 'Readex Pro', 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Reem Kufi', var(--font-ui);
   --font-body: 'Noto Naskh Arabic', 'Readex Pro', serif;
   --font-quran: 'KFGQPC Hafs Smart', 'KFGQPC Hafs', 'Amiri Quran', 'Noto Naskh Arabic', serif;
   --ui-scale: 1;
@@ -53,18 +58,20 @@
 :root[data-quran-font="amiri"] { --font-quran: 'Amiri Quran', 'Noto Naskh Arabic', serif; --quran-line: 2.3; }
 
 :root[data-theme="dark"] {
-  --bg: #141917; --surface: #1C2320; --surface-2: #252D29;
-  --text: #E7E9E4; --text-2: #B6BDB8; --muted: #8B938E;
-  --primary: #8CC6B0; --primary-soft: #22382F; --on-primary: #0F1A16;
-  --copper: #C7A25E; --copper-text: #D9B878; --line: #2B3430;
-  --danger: #E4917F; --warn-bg: #3A3118; --warn-text: #F0D28F;
-  --sunrise: #E0AB5C; --quran-bg: #181F1C; --quran-ink: #E9EBE6;
-  --shadow: 0 1px 2px rgba(0,0,0,.25), 0 6px 18px rgba(0,0,0,.22);
+  --bg: #08120F; --surface: #0F1D18; --surface-2: #182A24;
+  --text: #E9EFEC; --text-2: #B4C2BC; --muted: #86958F;
+  --primary: #8FD3BD; --primary-soft: #153429; --on-primary: #06241C;
+  --copper: #D9B45A; --copper-text: #E3C277; --line: #22352E;
+  --danger: #E79585; --warn-bg: #33290F; --warn-text: #EFD08A;
+  --sunrise: #E2AE5E; --quran-bg: #0C1814; --quran-ink: #EDF1EE;
+  --hero-bg: #0E3A2F; --hero-ink: #F4F7F5; --hero-muted: #A9C6BC;
+  --float-shadow: 0 10px 28px rgba(0,0,0,.5);
 }
 :root[data-theme="paper"] {
-  --bg: #F3EEE3; --surface: #FAF6EC; --surface-2: #EAE3D4;
-  --text: #2D271E; --text-2: #5A5143; --muted: #7A7060; --line: #DDD4C3;
-  --primary: #3B6B58; --primary-soft: #E1E9E0; --quran-bg: #F8F3E7; --quran-ink: #2A241B;
+  --bg: #EFE8D8; --surface: #F8F3E7; --surface-2: #E6DDCA;
+  --text: #2A241B; --text-2: #564D3F; --muted: #756B5B; --line: #D8CDB8;
+  --primary: #0F4C3C; --primary-soft: #DDE5DA; --quran-bg: #F8F3E7; --quran-ink: #2A241B;
+  --hero-bg: #0F4C3C;
 }
 @media (prefers-reduced-motion: reduce) { :root { --motion: 0ms; } }
 :root[data-motion="reduce"] { --motion: 0ms; }
@@ -258,12 +265,6 @@ hr { border: 0; border-top: 1px solid var(--line); margin: var(--space-3) 0; }
 /* ---------- Home hero & tools (reference-app parity) ---------- */
 .hero-card { border-radius: 22px; padding: var(--space-4); color: var(--text); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); cursor: pointer; }
 .hero-card .muted { color: var(--text-2); }
-.hero-card.scene-dawn { background: linear-gradient(180deg, #F4EFE6 0%, var(--surface) 60%); }
-.hero-card.scene-day { background: linear-gradient(180deg, #EDF2EF 0%, var(--surface) 60%); }
-.hero-card.scene-evening { background: linear-gradient(180deg, #F2ECE0 0%, var(--surface) 60%); }
-.hero-card.scene-night { background: linear-gradient(180deg, #E9ECEE 0%, var(--surface) 60%); }
-:root[data-theme="dark"] .hero-card.scene-dawn, :root[data-theme="dark"] .hero-card.scene-day, :root[data-theme="dark"] .hero-card.scene-evening, :root[data-theme="dark"] .hero-card.scene-night { background: linear-gradient(180deg, #212A26 0%, var(--surface) 60%); }
-.hero-card .countdown { color: var(--primary); }
 .prayer-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 10px; }
 .prayer-strip .ps { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px; background: color-mix(in srgb, var(--surface-2) 70%, transparent); font-size: .85em; }
 .prayer-strip .ps.on { background: var(--primary); color: var(--on-primary); font-weight: 700; }
@@ -518,3 +519,117 @@ hr { border: 0; border-top: 1px solid var(--line); margin: var(--space-3) 0; }
 /* review fixes: 46px hit area around the 30px "prayed" circle */
 .pr-check { position: relative; }
 button.pr-check::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
+
+
+/* ==================================================================
+   v5 skin — «المحراب»
+   One bold form (the mihrab arch on the home screen), everything else flat and quiet.
+   Marble ground, the deep green of the mushaf binding, gilt only for ornament / now / complete.
+   Kufic display type (Reem Kufi) over a plain text face; eight-point star for numbers; no soft shadows.
+   ================================================================== */
+h1, h2, .topbar h1, .card h2, .hero-card h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: 0; }
+h1 { font-size: 1.6em; } h2 { font-size: 1.28em; } h3 { font-size: 1.02em; font-weight: 600; }
+.topbar h1 { font-size: 1.5em; line-height: 1.5; }
+:focus-visible { outline: 3px solid var(--copper); outline-offset: 2px; border-radius: 4px; }
+
+/* surfaces: flat, ruled, small radius */
+.card { box-shadow: none; border: 1px solid var(--line); border-radius: var(--radius); }
+.card.soft { background: var(--primary-soft); border: 1px solid transparent; }
+.card.primary { background: var(--hero-bg); color: var(--hero-ink); border: 0; }
+.card.primary .muted { color: var(--hero-muted); }
+.list { border: 1px solid var(--line); border-radius: var(--radius); }
+.quran-surface, .mushaf { border-radius: var(--radius); border: 1px solid var(--line); }
+.sheet { border-radius: 12px 12px 0 0; box-shadow: var(--float-shadow); }
+.notice { border-radius: var(--radius-sm); }
+.input, select.input { border-radius: var(--radius-sm); border-color: var(--line); }
+.input:focus { outline: 2px solid var(--primary); outline-offset: 0; border-color: var(--primary); }
+
+/* controls: squared, one weight of emphasis each */
+.btn { border-radius: var(--radius-sm); font-weight: 600; }
+.btn.secondary { background: transparent; color: var(--primary); box-shadow: inset 0 0 0 1.5px var(--primary); }
+.btn.ghost { background: transparent; color: var(--primary); }
+.card.primary .btn, .hero-card .btn { background: var(--copper); color: #1B1402; }
+.icon-btn, .topbar .back { border-radius: var(--radius-sm); }
+.chip { border-radius: var(--radius-sm); background: var(--surface); color: var(--text-2); box-shadow: inset 0 0 0 1px var(--line); }
+.chip[aria-pressed="true"], .chip.on { background: var(--primary); color: var(--on-primary); box-shadow: none; font-weight: 600; }
+.badge { border-radius: 4px; }
+.seg { background: transparent; border-radius: 0; padding: 0; border-bottom: 1px solid var(--line); gap: 4px; }
+.seg button { border-radius: 0; min-height: 42px; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.seg button[aria-pressed="true"] { background: transparent; box-shadow: none; color: var(--primary); border-bottom-color: var(--copper); }
+.seg.mini { border-bottom: 0; } .seg.mini button { border: 0; border-radius: var(--radius-sm); margin: 0; }
+.seg.mini button[aria-pressed="true"] { background: var(--primary-soft); }
+.switch .knob { box-shadow: none; }
+.progress { border-radius: 0; height: 4px; } .progress > div, .progress > span { border-radius: 0; }
+
+/* bottom bar: solid, on the edge; a gilt eight-point star marks the current tab */
+:root { --tabbar-space: calc(64px + var(--safe-bottom)); --star8: polygon(50% 0%, 64.6% 14.6%, 85.4% 14.6%, 85.4% 35.4%, 100% 50%, 85.4% 64.6%, 85.4% 85.4%, 64.6% 85.4%, 50% 100%, 35.4% 85.4%, 14.6% 85.4%, 14.6% 64.6%, 0% 50%, 14.6% 35.4%, 14.6% 14.6%, 35.4% 14.6%); --oct8: polygon(29.3% 0%, 70.7% 0%, 100% 29.3%, 100% 70.7%, 70.7% 100%, 29.3% 100%, 0% 70.7%, 0% 29.3%); }
+.tabbar { inset-inline: 0; bottom: 0; max-width: none; margin: 0; padding: 6px max(6px, calc((100% - 560px) / 2)) calc(6px + var(--safe-bottom)); gap: 0;
+  background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+:root[data-theme="dark"] .tabbar { box-shadow: none; }
+.tabbar::after { display: none; }
+.tabbar button { min-height: 52px; border-radius: var(--radius-sm); gap: 2px; }
+.tabbar .tab-pill { width: 44px; height: 30px; border-radius: 0; background: transparent !important; }
+.tabbar .tab-label { font-family: var(--font-display); font-size: .8em; }
+.tabbar button[aria-current="page"] .tab-ic { transform: none; }
+.tabbar button[aria-current="page"] .tab-pill::after { top: -7px; width: 9px; height: 9px; border-radius: 0; background: var(--copper); clip-path: var(--star8); }
+.miniplayer, .ayah-dock, .multi-bar, .floating-dhikr { border-radius: var(--radius); box-shadow: var(--float-shadow); border: 1px solid var(--line); }
+.multi-bar { border-color: var(--primary); }
+
+/* the home hero: a mihrab arch, the only large shape in the app */
+.hero-card { border-radius: var(--radius); background: var(--hero-bg); color: var(--hero-ink); border: 0; box-shadow: none; }
+.hero-card .muted, .hero-card small { color: var(--hero-muted); }
+.hero-card .countdown { color: var(--copper); }
+.hero-card .art-layer { background: var(--hero-ink); }
+.hero-card .prayer-row { border-bottom-color: color-mix(in srgb, var(--hero-ink) 18%, transparent); }
+.hero-card .icon-btn { color: var(--hero-ink); }
+.hero-card.scene-night { --hero-bg: #073329; }
+:root[data-theme="dark"] .hero-card.scene-night { --hero-bg: #0A2B23; }
+.hero-card.mihrab { padding: 0 var(--space-4) var(--space-4); border-radius: 0 0 var(--radius) var(--radius); text-align: center; isolation: isolate;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100V34C0 15 28 7 50 0c22 7 50 15 50 34v66z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100V34C0 15 28 7 50 0c22 7 50 15 50 34v66z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.hero-card.mihrab .arch-line { position: absolute; inset: 7px; width: calc(100% - 14px); height: calc(100% - 14px); pointer-events: none; z-index: 0; }
+.hero-card.mihrab .arch-line path { fill: none; stroke: var(--copper); stroke-width: 1.25; vector-effect: non-scaling-stroke; opacity: .9; }
+.hero-card.mihrab .hero-body { padding-top: clamp(64px, 21vw, 104px); }
+.hero-next { font-family: var(--font-display); font-size: 2.5em; font-weight: 600; line-height: 1.35; }
+.hero-next .num { font-family: var(--font-ui); font-size: .52em; font-weight: 500; opacity: .92; margin-inline-start: .25em; }
+.countdown { font-family: var(--font-ui); font-weight: 600; letter-spacing: 0; }
+.countdown .cd { display: inline-block; width: .66em; text-align: center; } .countdown .cc { display: inline-block; width: .34em; text-align: center; opacity: .7; }
+.home-date { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.home-date strong { font-family: var(--font-display); font-size: 1.15em; font-weight: 600; display: block; line-height: 1.4; }
+.prayer-strip { gap: 0; margin-top: 14px; border-top: 1px solid color-mix(in srgb, var(--hero-ink) 22%, transparent); padding-top: 8px; }
+.prayer-strip .ps { background: transparent; border-radius: var(--radius-sm); color: var(--hero-ink); padding: 6px 1px; }
+.prayer-strip .ps .small:first-child { font-family: var(--font-display); }
+.prayer-strip .ps.sunrise { color: var(--hero-muted); }
+.prayer-strip .ps.on, .prayer-strip .ps.on.sunrise { background: var(--copper); color: #1B1402; font-weight: 700; }
+
+/* tools: one ink, octagonal seats (no rainbow tiles) */
+.tool { font-size: .76em; color: var(--text-2); gap: 7px; }
+.tool .tool-ic { width: 52px; height: 52px; border-radius: 0; clip-path: var(--oct8); background: var(--primary-soft); color: var(--primary); box-shadow: none; }
+[class*="hue-"] { --h-bg: var(--primary-soft); --h-fg: var(--primary); }
+
+/* numbers sit in the eight-point star used for hizb marks */
+.list-item > .badge.num { flex: none; width: 40px; height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 0; clip-path: var(--star8); background: var(--primary-soft); color: var(--primary); font-size: .8em; }
+
+/* Quran: surah heading as a ruled cartouche, as on the printed page */
+.surah-head { margin: var(--space-5) 4px var(--space-4); padding: 10px 12px 8px; border: 1px solid var(--copper); outline: 1px solid color-mix(in srgb, var(--copper) 55%, transparent); outline-offset: 3px; border-radius: 3px; background: color-mix(in srgb, var(--primary) 5%, transparent); }
+.surah-head .name { font-size: 1.7em; line-height: 1.5; }
+.ayah-list .ayah-item.selected, .ayah-text .ayah.selected { border-radius: 4px; }
+
+/* rings, counters, calendars in the new ink */
+.ring-t { font: 600 17px var(--font-ui); }
+.stat strong { font-family: var(--font-ui); font-weight: 600; font-variant-numeric: tabular-nums; }
+.counter-btn { box-shadow: 0 0 0 6px var(--bg), 0 0 0 7px var(--copper); background: var(--hero-bg); color: var(--hero-ink); font-family: var(--font-ui); font-weight: 600; }
+.cal-d { border-radius: var(--radius-sm); }
+.cal-d.sel { background: var(--primary); }
+.week-dots .wd i, .heat i { border-radius: 2px; }
+.pr-row.next { border-radius: var(--radius-sm); }
+.pr-check[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); }
+.streak-chip { border-radius: 4px; }
+.dhikr-card.now { outline: 0; box-shadow: inset 0 0 0 2px var(--copper); }
+.avatar.photo { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--copper); }
+.table tr.today td { background: var(--primary-soft); }
+.logo-word { font-family: var(--font-display); font-weight: 600; }
+
+input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
+/* the selection bar always sits above the listening dock instead of sharing its spot */
+.multi-bar { bottom: calc(var(--tabbar-space) + 6px + var(--dock-h, 0px)); }

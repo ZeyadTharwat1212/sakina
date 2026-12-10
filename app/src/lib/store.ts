@@ -73,6 +73,7 @@ export interface Settings {
   audioQuality: 'hq' | 'lite'; // lite = smallest copy of the same recording (½–⅛ size)
   followMode: 'word' | 'ayah'; // how the mushaf follows the recitation
   dailyPages: number;          // personal daily reading goal in mushaf pages (0 = no goal)
+  designV: number;             // visual generation the stored look was chosen under (migrations in initStore)
 }
 
 export interface ReadingPosition { ch: number; v: number; page: number; at: number; kind: 'read' | 'listen' }
@@ -113,7 +114,7 @@ export const DEFAULT_SETTINGS: Settings = {
   qiyam: { third: 'off', beforeFajrMin: 0, witr: false },
   fajrAlarm: { on: false, offsetMin: 0, repeatMin: 5 },
   ramadan: { iftar: false, suhoor: false, suhoorMin: 45, qadr: false, chime: true },
-  uiFont: 'readex', quranFont: 'kfgqpc', quranLine: 2.15, tajweed: false, translationId: 'en-saheeh', tafsirId: 'muyassar', mushafSize: 0, ayahReciter: 'alafasy', ayahRepeat: 1, audioQuality: 'lite', followMode: 'word', dailyPages: 2,
+  uiFont: 'plex', quranFont: 'kfgqpc', quranLine: 2.15, tajweed: false, translationId: 'en-saheeh', tafsirId: 'muyassar', mushafSize: 0, ayahReciter: 'alafasy', ayahRepeat: 1, audioQuality: 'lite', followMode: 'word', dailyPages: 2, designV: 5,
 };
 export const DEFAULT_USER: UserData = {
   lastRead: null, lastListen: null, bookmarks: [], favAdhkar: [], favHadith: [], sessions: {},
@@ -139,7 +140,9 @@ async function writeKey(key: string, value: string) {
 export async function initStore() {
   const [s, u] = await Promise.all([readKey('sakina.settings'), readKey('sakina.user')]);
   if (s) { try { const j = JSON.parse(s); settings = { ...DEFAULT_SETTINGS, ...j };
-      for (const k of ['prayer', 'reminders', 'salawat', 'adhkarReminders', 'qiyam', 'fajrAlarm', 'ramadan'] as const) (settings as unknown as Record<string, unknown>)[k] = { ...(DEFAULT_SETTINGS[k] as object), ...((j[k] as object) || {}) }; } catch { /* keep defaults */ } }
+      for (const k of ['prayer', 'reminders', 'salawat', 'adhkarReminders', 'qiyam', 'fajrAlarm', 'ramadan'] as const) (settings as unknown as Record<string, unknown>)[k] = { ...(DEFAULT_SETTINGS[k] as object), ...((j[k] as object) || {}) };
+      // v5 look: the text face pairs with the Kufic display face; a look saved under the old design moves to it once
+      if (!(Number(j.designV) >= 5)) { if (settings.uiFont === 'readex') settings.uiFont = 'plex'; settings.designV = 5; void writeKey('sakina.settings', JSON.stringify(settings)); } } catch { /* keep defaults */ } }
   if (u) { try { user = { ...DEFAULT_USER, ...JSON.parse(u) }; } catch { /* keep defaults */ } }
   ready = true;
   applyTheme();
@@ -195,7 +198,7 @@ export function applyTheme() {
   root.style.setProperty('--quran-size', `${settings.quranSize}px`);
   root.style.setProperty('--body-size', `${settings.bodySize}px`);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', t === 'dark' ? '#141917' : t === 'paper' ? '#F3EEE3' : '#F6F5F1');
+  if (meta) meta.setAttribute('content', t === 'dark' ? '#08120F' : t === 'paper' ? '#EFE8D8' : '#F2F4F3');
 }
 
 /** Hook: re-render when settings/user change. */

@@ -262,6 +262,18 @@
   },
   {
    "builtOn": "2026-10-21",
+   "id": "font-reem-kufi",
+   "kind": "font",
+   "title": "Reem Kufi (variable)",
+   "source": "github.com/aliftype/reem-kufi via @fontsource-variable/reem-kufi",
+   "licence": "SIL Open Font License 1.1",
+   "licenceStatus": "granted",
+   "offlineBundling": "allowed",
+   "reviewStatus": "n/a",
+   "reviewNotes": "Display font for titles and headings (Arabic + Latin). Files are committed in public/fonts."
+  },
+  {
+   "builtOn": "2026-10-21",
    "id": "font-readex-pro",
    "kind": "font",
    "title": "Readex Pro (variable)",

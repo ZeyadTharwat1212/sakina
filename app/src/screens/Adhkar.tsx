@@ -5,12 +5,13 @@ import { getAdhkar, type Dhikr } from '../lib/content';
 import { useStore, updateUser, todayKey } from '../lib/store';
 import { t, num, isAr, frac } from '../lib/i18n';
 import { navigate } from '../lib/router';
-import { TopBar, Sheet, Icon, useAsync, Loading, shareText, Toggle } from '../components/ui';
+import { TopBar, Sheet, Icon, useAsync, Loading, shareText, Toggle, Seg } from '../components/ui';
+import { bumpActivity } from '../lib/stats';
 
 const tap = () => { Haptics.impact({ style: ImpactStyle.Light }).catch(() => {}); };
 
 export function AdhkarHome() {
-  const { user } = useStore();
+  const { user, settings } = useStore();
   const pack = useAsync(getAdhkar, []);
   const [q, setQ] = useState('');
   const [showFav, setShowFav] = useState(false);
@@ -19,12 +20,25 @@ export function AdhkarHome() {
   const PINNED = ['أذكار الصباح', 'أذكار المساء', 'الأذكار بعد السلام من الصلاة', 'أذكار النوم', 'أذكار الاستيقاظ من النوم'];
   const pinned = PINNED.map((n) => cats.find((c) => c.name === n)).filter((c): c is NonNullable<typeof c> => !!c);
   const filtered = cats.filter((c) => !q || c.name.includes(q) || c.items.some((i) => i.text.includes(q)));
+  // today's saved session for a category → how much of it is done (sessions are kept per day)
+  const statusOf = (c: typeof cats[number]) => { const ses = user.sessions[`${c.id}:${todayKey()}`]; const total = c.items.reduce((a, i) => a + i.count, 0); const done = ses ? c.items.reduce((a, i) => a + Math.min(ses.progress[i.id] || 0, i.count), 0) : 0; return { total, done, complete: total > 0 && done >= total }; };
+  const hr = new Date().getHours();
+  const nowName = hr >= 4 && hr < 12 ? 'أذكار الصباح' : hr >= 15 && hr < 20 ? 'أذكار المساء' : hr >= 21 || hr < 3 ? 'أذكار النوم' : '';
   const favItems = cats.flatMap((c) => c.items.filter((i) => user.favAdhkar.includes(i.id)).map((i) => ({ ...i, cat: c })));
   return (
     <main class="screen">
       <TopBar title={t('adhkar')} right={<button class="icon-btn" aria-label={t('tasbih')} onClick={() => navigate('/adhkar/tasbih')}><Icon name="adhkar" /></button>} />
-      <div class="grid-2" style="margin-bottom:16px">
-        {pinned.map((c) => <button key={c.id} class="card" style="text-align:start" onClick={() => navigate(`/adhkar/session/${c.id}`)}><strong>{c.name}</strong><br /><small class="muted">{num(c.items.length)} {isAr() ? 'ذكرًا' : 'items'}</small></button>)}
+      <div class="grid-2" style="margin-bottom:12px">
+        {pinned.map((c) => { const st = statusOf(c); const now = c.name === nowName; return (
+          <button key={c.id} class={`card dhikr-card ${now ? 'now' : ''}`} onClick={() => navigate(`/adhkar/session/${c.id}`)}>
+            <span class="row between" style="gap:6px;align-items:flex-start"><strong>{c.name}</strong>{st.complete ? <span class="badge ok">✓</span> : now ? <span class="badge ok">{isAr() ? 'الآن' : 'now'}</span> : null}</span>
+            <small class="muted">{st.complete ? (isAr() ? 'اكتملت اليوم' : 'done today') : st.done ? `${frac(st.done, st.total)} ${isAr() ? 'اليوم' : 'today'}` : `${num(c.items.length)} ${isAr() ? 'ذكرًا' : 'items'}`}</small>
+            {settings.showProgress && <span class="progress" aria-hidden="true"><span style={`display:block;height:100%;background:var(--primary);width:${st.total ? (st.done / st.total) * 100 : 0}%`} /></span>}
+          </button>); })}
+        <button class="card dhikr-card" onClick={() => navigate('/adhkar/tasbih')}>
+          <span class="row between"><strong>{t('tasbih')}</strong><Icon name="adhkar" /></span>
+          <small class="muted">{isAr() ? `اليوم: ${num(user.activity?.[todayKey()]?.tasbih || 0)} · تسبيح بعد الصلاة` : `Today: ${user.activity?.[todayKey()]?.tasbih || 0} · after-prayer tasbih`}</small>
+        </button>
       </div>
       <div class="row" style="margin-bottom:12px">
         <input class="input" placeholder={t('search')} value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} />
@@ -138,34 +152,69 @@ export function DhikrSession({ catId }: { catId: number }) {
   );
 }
 
+/** After-prayer tasbih: 33 + 33 + 33, then the tahlil that completes the hundred (Sahih Muslim 597). */
+const AFTER_PRAYER = [
+  { text: 'سبحان الله', n: 33 }, { text: 'الحمد لله', n: 33 }, { text: 'الله أكبر', n: 33 },
+  { text: 'لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير', n: 1 },
+];
+
 export function Tasbih() {
   const { user } = useStore();
   const { count, target } = user.tasbih;
   const label = user.tasbih.label || '';
-  const [hapt, setHapt] = useState(true);
+  const [hapt, setHapt] = useState(() => { try { return localStorage.getItem('sakina.tasbih.haptics') !== '0'; } catch { return true; } });
   const [editing, setEditing] = useState(false);
+  const [mode, setMode] = useState<'free' | 'salah'>('free');
+  const [step, setStep] = useState(0);   // after-prayer sequence: which phrase
+  const [sc, setSc] = useState(0);       // …and how many of it
   const PRESETS = ['سبحان الله', 'الحمد لله', 'الله أكبر', 'لا إله إلا الله', 'أستغفر الله', 'لا حول ولا قوة إلا بالله', 'سبحان الله وبحمده', 'اللهم صلِّ على محمد'];
   const set = (p: Partial<typeof user.tasbih>) => updateUser((u) => ({ tasbih: { ...u.tasbih, ...p } }));
+  const today = user.activity?.[todayKey()]?.tasbih || 0;
+  const bump = (n: number, p: Partial<typeof user.tasbih> = {}) => updateUser((u) => ({ tasbih: { ...u.tasbih, ...p, total: Math.max(0, (u.tasbih.total || 0) + n) }, activity: bumpActivity(u, { tasbih: n }) }));
+  const setHaptics = (v: boolean) => { setHapt(v); try { localStorage.setItem('sakina.tasbih.haptics', v ? '1' : '0'); } catch { /* not stored */ } };
+  const seqDone = step >= AFTER_PRAYER.length;
+  const cur = AFTER_PRAYER[Math.min(step, AFTER_PRAYER.length - 1)];
+  const tapSeq = () => {
+    if (seqDone) return;
+    if (hapt) tap();
+    bump(1);
+    if (sc + 1 >= cur.n) { if (hapt) setTimeout(tap, 120); setStep(step + 1); setSc(0); } else setSc(sc + 1);
+  };
+  const seqTotal = AFTER_PRAYER.slice(0, step).reduce((a, x) => a + x.n, 0) + (seqDone ? 0 : sc);
   return (
     <main class="screen">
       <TopBar title={t('tasbih')} onBack />
+      <div style="margin-bottom:12px"><Seg value={mode} options={[{ v: 'free', label: isAr() ? 'تسبيح حر' : 'Free count' }, { v: 'salah', label: isAr() ? 'بعد الصلاة' : 'After prayer' }]} onChange={setMode} /></div>
+      {mode === 'salah' ? (
+        <section class="card" style="text-align:center">
+          <div class="chips" style="justify-content:center;margin-bottom:8px">{AFTER_PRAYER.map((x, i) => <span key={i} class={`chip ${i === step ? 'on' : ''}`} style={i < step ? 'opacity:.55' : ''}>{i < step ? '✓ ' : ''}{num(x.n)}</span>)}</div>
+          {seqDone ? <p class="card soft" style="margin:12px 0">{isAr() ? 'تمّت المئة ✓' : 'The hundred is complete ✓'}</p> : <p class="dhikr-text" style="margin:8px 0 0;font-size:1.25em">{cur.text}</p>}
+          <button class="counter-btn" disabled={seqDone} style={`--pct:${seqDone ? 1 : sc / cur.n}`} onClick={tapSeq} aria-label={`${cur.text} ${sc} / ${cur.n}`}><span>{num(seqDone ? 100 : sc)}<span style="font-size:.38em;opacity:.85;display:block;margin-top:-.2em">{seqDone ? '' : isAr() ? `من ${num(cur.n)}` : `of ${cur.n}`}</span></span></button>
+          <small class="muted">{frac(seqTotal, 100)}</small>
+          <div class="row" style="justify-content:center;gap:8px;margin-top:8px"><button class="btn secondary sm" onClick={() => { setStep(0); setSc(0); }}>{isAr() ? 'ابدأ من جديد' : 'Start again'}</button></div>
+          <p class="muted small" style="margin-top:12px">{isAr() ? 'سبحان الله ٣٣، الحمد لله ٣٣، الله أكبر ٣٣، ثم تمام المئة بالتهليل — صحيح مسلم (٥٩٧).' : 'Subhan Allah 33, al-hamdu lillah 33, Allahu akbar 33, then the tahlil completes the hundred — Sahih Muslim (597).'} <span class="badge warn">{t('notReviewed')}</span></p>
+        </section>
+      ) : (
       <section class="card" style="text-align:center">
         <div class="chips" style="justify-content:center;margin-bottom:8px">{[33, 99, 100, 1000].map((x) => <button key={x} class="chip" aria-pressed={target === x} onClick={() => set({ target: x })}>{num(x)}</button>)}</div>
         <small class="muted">{t('target')} — {isAr() ? 'اختيار شخصي، ليس عددًا مسنونًا بذاته' : 'your own choice, not a prescribed count'}</small>
         {label && <p class="dhikr-text" style="margin:8px 0 0;font-size:1.3em">{label}</p>}
-        <button class="counter-btn" style={`--pct:${count / Math.max(1, target)}`} onClick={() => { if (hapt) tap(); set({ count: count + 1 >= target ? 0 : count + 1, total: (user.tasbih.total || 0) + 1 }); if (count + 1 >= target && hapt) tap(); }}><span>{num(count)}<span style="font-size:.38em;opacity:.85;display:block;margin-top:-.2em">{isAr() ? `من ${num(target)}` : `of ${target}`}</span></span></button>
-        <small class="muted">{isAr() ? `الإجمالي: ${num(user.tasbih.total || 0)}` : `Total: ${user.tasbih.total || 0}`}</small>
+        <button class="counter-btn" style={`--pct:${count / Math.max(1, target)}`} onClick={() => { if (hapt) tap(); bump(1, { count: count + 1 >= target ? 0 : count + 1 }); if (count + 1 >= target && hapt) setTimeout(tap, 120); }}><span>{num(count)}<span style="font-size:.38em;opacity:.85;display:block;margin-top:-.2em">{isAr() ? `من ${num(target)}` : `of ${target}`}</span></span></button>
+        <small class="muted">{isAr() ? `اليوم: ${num(today)} · الإجمالي: ${num(user.tasbih.total || 0)}` : `Today: ${today} · Total: ${user.tasbih.total || 0}`}</small>
         <div class="row" style="justify-content:center;gap:8px">
-          <button class="btn secondary sm" disabled={!count} onClick={() => set({ count: count - 1, total: Math.max(0, (user.tasbih.total || 0) - 1) })}><Icon name="undo" />{t('undo')}</button>
+          <button class="btn secondary sm" disabled={!count} onClick={() => bump(-1, { count: count - 1 })}><Icon name="undo" />{t('undo')}</button>
           <button class="btn secondary sm" onClick={() => set({ count: 0 })}>{t('reset')}</button>
         </div>
-        <div style="margin-top:12px"><Toggle label={isAr() ? 'اهتزاز' : 'Haptics'} checked={hapt} onChange={setHapt} /></div>
       </section>
+      )}
+      <section class="card" style="margin-top:12px"><Toggle label={isAr() ? 'اهتزاز' : 'Haptics'} checked={hapt} onChange={setHaptics} /></section>
+      {mode === 'free' && (
       <section class="card" style="margin-top:12px">
         <div class="row between"><h3>{isAr() ? 'الذكر' : 'Dhikr'}</h3><button class="btn ghost sm" onClick={() => setEditing(!editing)}>{isAr() ? 'إضافة ذكر' : 'Custom'}</button></div>
         <div class="chips scroll" style="margin-top:8px">{PRESETS.map((x) => <button key={x} class="chip" aria-pressed={label === x} onClick={() => set({ label: x, count: 0 })}>{x}</button>)}<button class="chip" aria-pressed={!label} onClick={() => set({ label: '', count: 0 })}>{isAr() ? 'بدون' : 'None'}</button></div>
         {editing && <input class="input" style="margin-top:8px" placeholder={isAr() ? 'اكتب ذكرًا خاصًا' : 'Custom dhikr'} value={label} onInput={(e) => set({ label: (e.target as HTMLInputElement).value })} />}
       </section>
+      )}
     </main>
   );
 }

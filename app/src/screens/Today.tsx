@@ -11,6 +11,7 @@ import { navigate } from '../lib/router';
 import { Icon, useAsync, useNow, Notice, shareText } from '../components/ui';
 import { permissionState, isNative } from '../lib/notify';
 import { ToolsGrid } from './Tools';
+import { GoalsCard } from './Stats';
 
 function Countdown({ to }: { to: Date }) {
   const now = useNow(1000);
@@ -114,6 +115,9 @@ export function Today() {
 
       {loc && isLocationStale(loc) && <div style="margin-top:12px"><Notice action={t('update')} onAction={() => navigate('/prayer/city')}>{t('locationOld')}</Notice></div>}
       {isNative && loc && perm !== 'granted' && <div style="margin-top:12px"><Notice action={t('enable')} onAction={() => navigate('/prayer/diagnostics')}>{t('notificationsOff')}</Notice></div>}
+
+      {/* Daily goals: prayers, Quran pages, adhkar + the week at a glance (private; hidden with "show progress" off) */}
+      {settings.showProgress && !hidden.has('goals') && <GoalsCard />}
 
       {/* Quick tools */}
       {!hidden.has('tools') && <div style="margin-top:14px"><ToolsGrid ids={['qibla', 'tasbih', 'tracker', 'mosques', 'reciters', 'khatma', 'hijri', 'asma', 'ramadan', 'fasting', 'qiyam', 'cards']} /><button class="btn ghost sm block" style="margin-top:4px" onClick={() => navigate('/library')}>{isAr() ? 'كل الأدوات' : 'All tools'}</button></div>}

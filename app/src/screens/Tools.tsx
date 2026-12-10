@@ -2,16 +2,22 @@
  *  personal khatma planner, Asmaa al-Husna, nearby mosques (OpenStreetMap), wallpapers (our own art), my duas. */
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useStore, updateUser, todayKey } from '../lib/store';
-import { t, num, isAr, fmtTime, fmtNum } from '../lib/i18n';
+import { t, num, isAr, fmtTime, fmtNum, frac } from '../lib/i18n';
 import { navigate } from '../lib/router';
 import { TopBar, Icon, TabIcon, Seg, Toggle, useAsync, Loading, Notice, shareText, Sheet } from '../components/ui';
+import { HIJRI_MONTHS_EN } from '../lib/hijri';
+const hm = (m: number) => (isAr() ? HIJRI_MONTHS : HIJRI_MONTHS_EN)[m - 1];
 import { toHijri, formatHijri, HIJRI_MONTHS, hijriFlags } from '../lib/hijri';
 import { getMeta, getChapters, getAsma, pageOf } from '../lib/content';
 import { computeDay, civilDate } from '../lib/prayer';
+import { totals, lastDays, prayerStreak } from '../lib/stats';
+import { nextHijriDate, addDays } from '../lib/calendar';
+import { daysWord } from './Stats';
 
 export const TOOLS = [
   { id: 'reciters', ar: 'القراء والتلاوات', en: 'Reciters', icon: 'headphones', go: '/quran/reciters' },
   { id: 'tracker', ar: 'متتبع الصلوات والصيام', en: 'Prayer & fasting tracker', icon: 'checklist', go: '/library/tracker' },
+  { id: 'stats', ar: 'تقدّمي', en: 'My progress', icon: 'chart', go: '/library/stats' },
   { id: 'hijri', ar: 'التقويم الهجري', en: 'Hijri calendar', icon: 'calmonth', go: '/library/hijri' },
   { id: 'khatma', ar: 'خطة الختمة', en: 'Khatma plan', icon: 'book2', go: '/library/khatma' },
   { id: 'qibla', ar: 'اتجاه القبلة', en: 'Qibla', icon: 'compass', go: '/prayer/qibla' },
@@ -32,7 +38,7 @@ export const TOOLS = [
   { id: 'nawafil', ar: 'النوافل والأوقات', en: 'Nawafil', icon: 'sunrise', go: '/prayer/nawafil' },
   { id: 'help', ar: 'هل لا تعمل التنبيهات؟', en: 'Alerts not working?', icon: 'help', go: '/library/help' },
 ];
-const HUES: Record<string, string> = { reciters: 'teal', tracker: 'sage', hijri: 'sand', khatma: 'teal', qibla: 'blue', tasbih: 'sage', asma: 'gold', mosques: 'blue', ramadan: 'plum', fasting: 'sand', qiyam: 'night', fajrAlarm: 'night', teach: 'sage', zakat: 'gold', tafsirs: 'teal', cards: 'rose', duas: 'rose', wallpapers: 'plum', hadith: 'sand', nawafil: 'gold', help: 'blue' };
+const HUES: Record<string, string> = { stats: 'gold', reciters: 'teal', tracker: 'sage', hijri: 'sand', khatma: 'teal', qibla: 'blue', tasbih: 'sage', asma: 'gold', mosques: 'blue', ramadan: 'plum', fasting: 'sand', qiyam: 'night', fajrAlarm: 'night', teach: 'sage', zakat: 'gold', tafsirs: 'teal', cards: 'rose', duas: 'rose', wallpapers: 'plum', hadith: 'sand', nawafil: 'gold', help: 'blue' };
 export function ToolsGrid({ ids }: { ids?: string[] }) {
   const list = ids ? TOOLS.filter((x) => ids.includes(x.id)) : TOOLS;
   return (
@@ -60,6 +66,10 @@ export function TrackerScreen() {
   const doneCount = (d: number) => { const r = user.tracker?.[todayKey(new Date(year, month, d))]; return r ? PR.filter((p) => r[p]).length : 0; };
   const fastDays = Object.entries(user.tracker || {}).filter(([k, v]) => k.startsWith(`${year}-${String(month + 1).padStart(2, '0')}`) && v.fast).length;
   const hijri = toHijri(day, settings.hijriAdjust);
+  const week = totals(lastDays(user, 7)); const pRun = prayerStreak(user);
+  const monthFull = Array.from({ length: days }, (_, i) => doneCount(i + 1)).filter((n) => n === 5).length;
+  const allFive = PR.every((p) => rec[p]);
+  const future = todayKey(day) > todayKey();
   return (
     <main class="screen">
       <TopBar title={isAr() ? 'متتبع الصلوات والصيام' : 'Prayer & fasting tracker'} onBack />
@@ -79,14 +89,27 @@ export function TrackerScreen() {
           ))}
         </div>
       </section>
+      {settings.showProgress && (
+        <button class="card" style="margin-top:12px;width:100%" onClick={() => navigate('/library/stats')} aria-label={isAr() ? 'تقدّمي' : 'My progress'}>
+          <div class="stats-3">
+            <div class="stat"><strong class="num">{num(week.prayers)}</strong><span>{isAr() ? 'صلاة في ٧ أيام' : 'prayers in 7 days'}</span><small class="muted">{frac(week.prayers, 35)}</small></div>
+            <div class="stat"><strong class="num">{num(pRun)}</strong><span>{isAr() ? 'أيام بخمس صلوات' : 'days with all 5'}</span><small class="muted">{isAr() ? 'متتالية' : 'in a row'}</small></div>
+            <div class="stat"><strong class="num">{num(monthFull)}</strong><span>{isAr() ? 'أيام مكتملة هذا الشهر' : 'full days this month'}</span><small class="muted">{frac(monthFull, days)}</small></div>
+          </div>
+        </button>
+      )}
       <div style="margin:12px 0"><Seg value={tab} options={[{ v: 'prayer', label: t('prayer') }, { v: 'fast', label: isAr() ? 'الصيام' : 'Fasting' }]} onChange={setTab} /></div>
       {tab === 'prayer' ? (
         <section class="card">
-          <p class="muted small" style="margin-bottom:8px">{day.toLocaleDateString(isAr() ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} · {formatHijri(hijri, isAr())}</p>
-          {PR.map((p) => <Toggle key={p} label={t(p)} checked={!!rec[p]} onChange={(v) => setRec({ [p]: v })} />)}
-          <hr />
-          <Toggle label={t('duha')} checked={!!rec.duha} onChange={(v) => setRec({ duha: v })} />
-          <Toggle label={isAr() ? 'الوتر' : 'Witr'} checked={!!rec.witr} onChange={(v) => setRec({ witr: v })} />
+          <div class="row between" style="margin-bottom:8px;gap:8px"><p class="muted small">{day.toLocaleDateString(isAr() ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} · {formatHijri(hijri, isAr())}</p>
+            {future ? null : <button class="btn ghost sm" style="flex:none" onClick={() => setRec(Object.fromEntries(PR.map((p) => [p, !allFive])))}>{allFive ? (isAr() ? 'مسح الخمس' : 'Clear all 5') : (isAr() ? 'صليتُ الخمس' : 'All 5 prayed')}</button>}</div>
+          {future && <p class="notice" style="margin-bottom:8px">{isAr() ? 'هذا يوم لم يأتِ بعد.' : 'This day has not come yet.'}</p>}
+          {!future && <>
+            {PR.map((p) => <Toggle key={p} label={t(p)} checked={!!rec[p]} onChange={(v) => setRec({ [p]: v })} />)}
+            <hr />
+            <Toggle label={t('duha')} checked={!!rec.duha} onChange={(v) => setRec({ duha: v })} />
+            <Toggle label={isAr() ? 'الوتر' : 'Witr'} checked={!!rec.witr} onChange={(v) => setRec({ witr: v })} />
+          </>}
           <p class="muted small" style="margin-top:8px">{isAr() ? 'سجل خاص على جهازك. لا يُحسب ثواب ولا يُقيَّم إيمان. يمكن إخفاء التقدم من الإعدادات.' : 'Private, on-device log. No reward counting or judgement.'}</p>
         </section>
       ) : (
@@ -101,6 +124,16 @@ export function TrackerScreen() {
 }
 
 /* ------------------------------------------------------------------ Hijri calendar */
+const HIJRI_OCCASIONS = [
+  { id: 'newyear', m: 1, d: 1, ar: 'رأس السنة الهجرية', en: 'Hijri new year' },
+  { id: 'ashura', m: 1, d: 10, ar: 'عاشوراء', en: 'Ashura' },
+  { id: 'ramadan', m: 9, d: 1, ar: 'أول رمضان', en: 'First of Ramadan' },
+  { id: 'last10', m: 9, d: 21, ar: 'بداية العشر الأواخر (٢١ رمضان)', en: 'Last ten of Ramadan begin (21st)' },
+  { id: 'fitr', m: 10, d: 1, ar: 'عيد الفطر', en: 'Eid al-Fitr' },
+  { id: 'dhulhijjah', m: 12, d: 1, ar: 'أول ذي الحجة (العشر)', en: 'First of Dhu al-Hijjah' },
+  { id: 'arafah', m: 12, d: 9, ar: 'يوم عرفة', en: 'Day of Arafah' },
+  { id: 'adha', m: 12, d: 10, ar: 'عيد الأضحى', en: 'Eid al-Adha' },
+];
 export function HijriScreen() {
   const { settings } = useStore();
   const [view, setView] = useState(new Date());
@@ -111,13 +144,14 @@ export function HijriScreen() {
   const h1 = toHijri(new Date(y, m, 1), settings.hijriAdjust), h2 = toHijri(new Date(y, m, days), settings.hijriAdjust);
   const convDate = new Date((conv || '') + 'T12:00:00');
   const convH = isNaN(convDate.getTime()) ? null : toHijri(convDate, settings.hijriAdjust);
+  const occasions = useMemo(() => { const from = addDays(new Date(), 0); return HIJRI_OCCASIONS.map((o) => { const at = nextHijriDate(o.m, o.d, from, settings.hijriAdjust); return at ? { ...o, at, in: Math.round((at.getTime() - from.getTime()) / 86400000) } : null; }).filter((o): o is NonNullable<typeof o> => !!o).sort((a, b) => a.in - b.in); }, [settings.hijriAdjust]);
   return (
     <main class="screen">
       <TopBar title={t('hijri')} onBack />
       <section class="card">
         <div class="row between">
           <button class="icon-btn" aria-label="prev" onClick={() => setView(new Date(y, m - 1, 1))}><Icon name="next" /></button>
-          <div style="text-align:center"><strong>{view.toLocaleDateString(isAr() ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric' })}</strong><br /><small class="muted">{HIJRI_MONTHS[h1.m - 1]}{h1.m !== h2.m ? ` – ${HIJRI_MONTHS[h2.m - 1]}` : ''} {num(h2.y)}هـ</small></div>
+          <div style="text-align:center"><strong>{view.toLocaleDateString(isAr() ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric' })}</strong><br /><small class="muted">{hm(h1.m)}{h1.m !== h2.m ? ` – ${hm(h2.m)}` : ''} {num(h2.y)}{isAr() ? 'هـ' : ' AH'}</small></div>
           <button class="icon-btn" aria-label="next" onClick={() => setView(new Date(y, m + 1, 1))}><Icon name="back" /></button>
         </div>
         <div class="cal">
@@ -128,6 +162,18 @@ export function HijriScreen() {
             </div>); })}
         </div>
         <p class="muted small" style="margin-top:8px">{t('hijriNote')} <a href="#/settings">{t('settings')}</a></p>
+      </section>
+      <section class="card" style="margin-top:12px">
+        <h3>{isAr() ? 'المناسبات القادمة' : 'Upcoming occasions'}</h3>
+        <div style="margin-top:6px">
+          {occasions.map((o) => (
+            <div key={o.id} class="occ-row">
+              <span><strong>{isAr() ? o.ar : o.en}</strong><br /><small class="muted">{o.at.toLocaleDateString(isAr() ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</small></span>
+              <span class="badge ok">{o.in === 0 ? (isAr() ? 'اليوم' : 'today') : o.in === 1 ? (isAr() ? 'غدًا' : 'tomorrow') : isAr() ? (o.in === 2 ? 'بعد يومين' : `بعد ${daysWord(o.in)}`) : `in ${daysWord(o.in)}`}</span>
+            </div>
+          ))}
+        </div>
+        <p class="muted small" style="margin-top:8px">{isAr() ? 'تواريخ حسابية تقريبية؛ البداية الفعلية للشهر تُحدَّد برؤية الهلال وإعلان جهتك.' : 'Calculated, approximate dates; the actual start of each month follows moon sighting and your authority’s announcement.'}</p>
       </section>
       <section class="card" style="margin-top:12px">
         <h3>{isAr() ? 'محوّل التاريخ' : 'Date converter'}</h3>
@@ -193,15 +239,36 @@ export function KhatmaScreen() {
 /* ------------------------------------------------------------------ Asmaa al-Husna */
 export function AsmaScreen() {
   const d = useAsync(getAsma, []);
+  const [q, setQ] = useState('');
   if (!d.data) return <main class="screen"><TopBar title={isAr() ? 'أسماء الله الحسنى' : 'Names of Allah'} onBack /><Loading error={d.error} /></main>;
+  const names = d.data.names.map((n, i) => ({ ...n, no: i + 1 }));
+  const todayIdx = Math.floor(Date.now() / 86400000) % names.length; // same pick as the home screen card
+  const nq = q.trim().toLowerCase();
+  const strip = (x: string) => x.replace(/[ً-ْٰـ]/g, '').replace(/[أإآٱ]/g, 'ا');
+  const list = nq ? names.filter((n) => strip(n.ar).includes(strip(nq)) || n.tr.toLowerCase().includes(nq) || (n.meaning || '').includes(nq) || String(n.no) === nq) : names;
+  const today = names[todayIdx];
   return (
     <main class="screen">
       <TopBar title={isAr() ? 'أسماء الله الحسنى' : 'Names of Allah'} onBack />
-      <div style="margin-bottom:12px"><Notice kind="info">{d.data.note}</Notice></div>
+      <input class="input" style="margin-bottom:12px" placeholder={isAr() ? 'ابحث باسم أو معنى أو رقم' : 'Search by name, meaning or number'} value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} />
+      {!nq && (
+        <section class="card soft" style="margin-bottom:12px;text-align:center">
+          <small class="muted">{isAr() ? `اسم اليوم · ${num(today.no)} من ${num(names.length)}` : `Name of the day · ${today.no}/${names.length}`}</small>
+          <div style="font-family:var(--font-quran);font-size:2.4em;line-height:1.6;color:var(--primary)">{today.ar}</div>
+          <div class="muted small" style="direction:ltr">{today.tr}</div>
+          {today.meaning && <p class="small" style="margin-top:6px;line-height:1.6">{today.meaning}</p>}
+          <div class="row" style="justify-content:center;gap:8px;margin-top:8px">
+            <button class="btn secondary sm" onClick={() => navigate(`/library/search?q=${encodeURIComponent(today.search)}`)}>{isAr() ? 'ابحث في القرآن' : 'Find in Quran'}</button>
+            <button class="btn ghost sm" onClick={() => shareText(`${today.ar}${today.meaning ? ` — ${today.meaning}` : ''}`)}><Icon name="share" />{t('share')}</button>
+          </div>
+        </section>
+      )}
+      {!nq && <div style="margin-bottom:12px"><Notice kind="info">{d.data.note}</Notice></div>}
+      {list.length === 0 && <p class="muted" style="text-align:center;padding:24px">{t('noResults')}</p>}
       <div class="grid-2 tablet-3">
-        {d.data.names.map((n, i) => (
-          <button key={i} class="card" style="text-align:center;padding:14px 8px" onClick={() => navigate(`/library/search?q=${encodeURIComponent(n.search)}`)}>
-            <div class="muted small">{num(i + 1)}</div>
+        {list.map((n) => (
+          <button key={n.no} class="card" style="text-align:center;padding:14px 8px" onClick={() => navigate(`/library/search?q=${encodeURIComponent(n.search)}`)}>
+            <div class="muted small">{num(n.no)}</div>
             <div style="font-family:var(--font-quran);font-size:1.7em;line-height:1.6;color:var(--primary)">{n.ar}</div>
             <div class="muted small" style="direction:ltr;margin-top:2px">{n.tr}</div>
             {n.meaning && <p class="small" style="margin-top:6px;line-height:1.5;text-align:start">{n.meaning}</p>}

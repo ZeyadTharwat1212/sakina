@@ -127,6 +127,9 @@ export function SearchScreen({ q: initial }: { q: string }) {
   const adhkar = useAsync(getAdhkar, []);
   const hadith = useAsync(async () => { const i = await getHadithIndex(book); const all = await Promise.all(i.chapters.map((c) => getHadithChapter(book, c.id))); return { index: i, all }; }, [book, scope === 'hadith']);
   const nq = normalizeArabic(q.trim());
+  // last few searches that led somewhere — kept on the device only
+  const [recent, setRecent] = useState<string[]>(() => { try { const v = JSON.parse(localStorage.getItem('sakina.search.recent') || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 8) : []; } catch { return []; } });
+  const remember = () => { const term = q.trim(); if (term.length < 2) return; const nextList = [term, ...recent.filter((x) => x !== term)].slice(0, 8); setRecent(nextList); try { localStorage.setItem('sakina.search.recent', JSON.stringify(nextList)); } catch { /* storage unavailable */ } };
   const refMatch = q.trim().match(/^(\d{1,3})[:\s](\d{1,3})$/);
   // Normalised copy of the index (built once); results always point back to the original text.
   const qNorm = useMemo(() => qIndex.data ? qIndex.data.map(([c, v, txt]) => [c, v, txt, normalizeArabic(txt)] as const) : null, [qIndex.data]);
@@ -164,12 +167,23 @@ export function SearchScreen({ q: initial }: { q: string }) {
         {(['quran', 'adhkar', 'hadith'] as const).map((s) => <button key={s} class="chip" aria-pressed={scope === s} onClick={() => setScope(s)}>{t(s)}</button>)}
         {scope === 'hadith' && BOOKS.map((b) => <button key={b.id} class="chip" aria-pressed={book === b.id} onClick={() => setBook(b.id)}>{b.name}</button>)}
       </div>
-      {refMatch && chapters.data && Number(refMatch[1]) >= 1 && Number(refMatch[1]) <= 114 && Number(refMatch[2]) >= 1 && Number(refMatch[2]) <= chapters.data[Number(refMatch[1]) - 1].verses && <button class="card soft" style="width:100%;text-align:start;margin-bottom:12px" onClick={() => navigate(`/quran/read/${refMatch[1]}/${refMatch[2]}`)}>{isAr() ? 'انتقال إلى' : 'Go to'} {chapters.data[Number(refMatch[1]) - 1].name} : {num(refMatch[2])}</button>}
+      {nq.length < 2 && !refMatch && (
+        <section class="card" style="margin-bottom:12px">
+          {recent.length > 0 && <>
+            <div class="row between"><h3>{isAr() ? 'بحثتَ مؤخرًا' : 'Recent'}</h3><button class="btn ghost sm" onClick={() => { setRecent([]); try { localStorage.removeItem('sakina.search.recent'); } catch { /* nothing stored */ } }}>{isAr() ? 'مسح' : 'Clear'}</button></div>
+            <div class="chips" style="margin:6px 0 12px">{recent.map((x) => <button key={x} class="chip" onClick={() => setQ(x)}>{x}</button>)}</div>
+          </>}
+          <h3>{isAr() ? 'جرّب' : 'Try'}</h3>
+          <div class="chips" style="margin-top:6px">{(isAr() ? ['الصبر', 'الرحمة', 'التوبة', 'الوالدين', 'الصلاة', 'الرزق', '2:255', '18:10'] : ['الصبر', 'الرحمة', '2:255', '18:10']).map((x) => <button key={x} class="chip" onClick={() => setQ(x)}>{x}</button>)}</div>
+          <p class="muted small" style="margin-top:8px">{isAr() ? 'اكتب كلمة عربية، أو رقم السورة والآية مثل 2:255.' : 'Type an Arabic word, or surah:ayah such as 2:255.'}</p>
+        </section>
+      )}
+      {refMatch && chapters.data && Number(refMatch[1]) >= 1 && Number(refMatch[1]) <= 114 && Number(refMatch[2]) >= 1 && Number(refMatch[2]) <= chapters.data[Number(refMatch[1]) - 1].verses && <button class="card soft" style="width:100%;text-align:start;margin-bottom:12px" onClick={() => { remember(); navigate(`/quran/read/${refMatch[1]}/${refMatch[2]}`); }}>{isAr() ? 'انتقال إلى' : 'Go to'} {chapters.data[Number(refMatch[1]) - 1].name} : {num(refMatch[2])}</button>}
       {scope === 'hadith' && hadith.loading && <Loading />}
       {nq.length >= 2 && results.length === 0 && !(scope === 'hadith' && hadith.loading) && <p class="muted" style="text-align:center;padding:24px">{t('noResults')}</p>}
       <div class="list">
         {results.map((r, i) => (
-          <button key={i} class="list-item" onClick={() => navigate(r.go)}>
+          <button key={i} class="list-item" onClick={() => { remember(); navigate(r.go); }}>
             <span class="grow"><span class="badge" style="margin-bottom:4px">{r.kind}</span> <span class="title">{r.title}</span><br /><span class="body-text" style="font-size:.95em">{highlight(r.text)}</span>{r.sub && <><br /><span class="sub">{r.sub}</span></>}</span>
           </button>
         ))}

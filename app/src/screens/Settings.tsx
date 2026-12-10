@@ -73,6 +73,7 @@ export function SettingsScreen() {
           <Toggle label={t('simpleMode')} checked={settings.simpleMode} onChange={(v) => updateSettings({ simpleMode: v })} />
           <Toggle label={t('reduceMotion')} checked={settings.reduceMotion} onChange={(v) => updateSettings({ reduceMotion: v })} />
           <Toggle label={isAr() ? 'إظهار التقدم الشخصي' : 'Show personal progress'} sub={isAr() ? 'لا يُحسب ثواب ولا يُقيَّم إيمان — مجرد متابعة خاصة' : 'No reward counting, no judgement — private tracking only'} checked={settings.showProgress} onChange={(v) => updateSettings({ showProgress: v })} />
+          <button class="btn secondary sm block" style="margin-top:10px" onClick={() => navigate('/library/stats')}>{isAr() ? `تقدّمي وهدف القراءة اليومي (${settings.dailyPages ? num(settings.dailyPages) + ' صفحة' : 'بلا هدف'})` : `My progress & daily reading goal (${settings.dailyPages || 'none'})`}</button>
         </section>
         <section class="card">
           <h2>{isAr() ? 'الاستماع آية بآية' : 'Ayah-by-ayah audio'}</h2>

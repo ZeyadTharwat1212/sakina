@@ -72,6 +72,7 @@ export interface Settings {
   ayahRepeat: number;          // repeat each ayah N times in ayah-by-ayah playback
   audioQuality: 'hq' | 'lite'; // lite = smallest copy of the same recording (½–⅛ size)
   followMode: 'word' | 'ayah'; // how the mushaf follows the recitation
+  dailyPages: number;          // personal daily reading goal in mushaf pages (0 = no goal)
 }
 
 export interface ReadingPosition { ch: number; v: number; page: number; at: number; kind: 'read' | 'listen' }
@@ -91,6 +92,7 @@ export interface UserData {
   khatma?: { startDate: string; days: number; startPage: number; createdAt: number } | null;
   myDuas?: { id: string; text: string; at: number }[];
   zakat?: Record<string, number>;
+  activity?: Record<string, { pages?: number[]; tasbih?: number }>; // yyyy-mm-dd → pages read / tasbih taps (lib/stats.ts)
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -111,11 +113,11 @@ export const DEFAULT_SETTINGS: Settings = {
   qiyam: { third: 'off', beforeFajrMin: 0, witr: false },
   fajrAlarm: { on: false, offsetMin: 0, repeatMin: 5 },
   ramadan: { iftar: false, suhoor: false, suhoorMin: 45, qadr: false, chime: true },
-  uiFont: 'readex', quranFont: 'kfgqpc', quranLine: 2.15, tajweed: false, translationId: 'en-saheeh', tafsirId: 'muyassar', mushafSize: 0, ayahReciter: 'alafasy', ayahRepeat: 1, audioQuality: 'lite', followMode: 'word',
+  uiFont: 'readex', quranFont: 'kfgqpc', quranLine: 2.15, tajweed: false, translationId: 'en-saheeh', tafsirId: 'muyassar', mushafSize: 0, ayahReciter: 'alafasy', ayahRepeat: 1, audioQuality: 'lite', followMode: 'word', dailyPages: 2,
 };
 export const DEFAULT_USER: UserData = {
   lastRead: null, lastListen: null, bookmarks: [], favAdhkar: [], favHadith: [], sessions: {},
-  tasbih: { count: 0, target: 33 }, log: {}, listenPos: {}, tracker: {}, khatma: null, myDuas: [],
+  tasbih: { count: 0, target: 33 }, log: {}, listenPos: {}, tracker: {}, khatma: null, myDuas: [], activity: {},
 };
 
 type Listener = () => void;

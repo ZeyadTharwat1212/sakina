@@ -82,6 +82,11 @@ export function Icon({ name }: { name: string }) {
     "sunrise": "M3 17h1m16 0h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7m-9.7 5.7a4 4 0 0 1 8 0 M3 21l18 0 M12 9v-6l3 3m-6 0l3 -3",
     "help": "M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0 M12 16v.01 M12 13a2 2 0 0 0 .914 -3.782a1.98 1.98 0 0 0 -2.414 .483",
 
+    "chart": "M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M4 20h14",
+    "bell-off": "M9.346 5.353c.21 -.129 .428 -.246 .654 -.353a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3m-1 3h-13a4 4 0 0 0 2 -3v-3a6.996 6.996 0 0 1 1.273 -3.707 M9 17v1a3 3 0 0 0 6 0v-1 M3 3l18 18",
+    "flame": "M12 12c2 -2.96 0 -7 -1 -8c0 3.038 -1.773 4.741 -3 6c-1.226 1.26 -2 3.24 -2 5a6 6 0 1 0 12 0c0 -1.532 -1.056 -3.94 -2 -5c-1.786 3 -2.791 3 -4 2z",
+    "eye": "M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0 M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6",
+    "eye-off": "M10.585 10.587a2 2 0 0 0 2.829 2.828 M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87 M3 3l18 18",
     "back": "M15 6l-6 6l6 6",
     "next": "M9 6l6 6l-6 6",
     "chevron-down": "M6 9l6 6l6 -6",
@@ -191,4 +196,22 @@ export function useDockHeight(cssVar: '--dock-h' | '--mini-h') {
     return () => { ro.disconnect(); root.style.removeProperty(cssVar); };
   });
   return ref;
+}
+
+/** Progress ring with a centred value — used by the daily goals and the statistics screen. */
+export function Ring({ value, max, label, center, sub, onClick }: { value: number; max: number; label: string; center: string; sub?: string; onClick?: () => void }) {
+  const pct = max > 0 ? Math.max(0, Math.min(1, value / max)) : value > 0 ? 1 : 0;
+  const r = 25, c = 2 * Math.PI * r;
+  const body = (
+    <>
+      <svg class={`ring ${pct >= 1 ? 'full' : ''}`} viewBox="0 0 60 60" aria-hidden="true">
+        <circle class="ring-bg" cx="30" cy="30" r={r} />
+        <circle class="ring-fg" cx="30" cy="30" r={r} stroke-dasharray={`${c * pct} ${c}`} transform="rotate(-90 30 30)" />
+        <text x="30" y="36" text-anchor="middle" class="ring-t">{center}</text>
+      </svg>
+      <span class="ring-l">{label}</span>
+      {sub && <small class="muted ring-s">{sub}</small>}
+    </>
+  );
+  return onClick ? <button class="ring-wrap" onClick={onClick} aria-label={`${label}: ${sub || center}`}>{body}</button> : <div class="ring-wrap" role="img" aria-label={`${label}: ${sub || center}`}>{body}</div>;
 }

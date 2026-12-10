@@ -1,1 +1,1 @@
-First release.
+New: daily goals and streak, My progress screen, hifz test, log prayers and per-prayer alert bell from the prayer list, after-prayer tasbih, upcoming Hijri occasions.

@@ -1,12 +1,14 @@
 /** Sections 14–17, 19: times, method settings, city, qibla, diagnostics, nawafil. All on-device. */
 import { useEffect, useState } from 'preact/hooks';
 import { Geolocation } from '@capacitor/geolocation';
-import { useStore, updateSettings, updatePrayer, type Location, DEFAULT_SETTINGS } from '../lib/store';
+import { useStore, updateSettings, updatePrayer, updateUser, todayKey, type Location, DEFAULT_SETTINGS } from '../lib/store';
 import { t, num, fmtTime, fmtDate, isAr, fmtNum } from '../lib/i18n';
 import { PRAYERS, computeDay, civilDate, nextPrayer, methodByKey, METHODS, CITIES, suggestMethod, qiblaBearing, nightTimes, isLocationStale, zonedParts, type PrayerName } from '../lib/prayer';
 import { reschedule, permissionState, requestPermission, pendingCount, testNotification, isNative, type PermState, exactAlarmState, openExactAlarmSetting } from '../lib/notify';
 import { navigate } from '../lib/router';
 import { TopBar, Seg, Toggle, Notice, useNow, Icon } from '../components/ui';
+import { HIJRI_MONTHS_EN } from '../lib/hijri';
+const hm = (m: number) => (isAr() ? HIJRI_MONTHS : HIJRI_MONTHS_EN)[m - 1];
 import { toHijri, formatHijri, HIJRI_MONTHS } from '../lib/hijri';
 import { useMonthRows } from './Tools';
 
@@ -14,24 +16,46 @@ function NoLocation() {
   return <main class="screen"><TopBar title={t('prayer')} /><div class="card soft"><h2>{t('chooseCity')}</h2><p class="text-2 small" style="margin:8px 0">{t('whyLocation')}</p><button class="btn" onClick={() => navigate('/prayer/city')}>{t('chooseCity')}</button></div></main>;
 }
 
+/** "in 2 h 13 m" for the next-prayer line. */
+function untilText(ms: number): string {
+  const m = Math.max(0, Math.round(ms / 60000)); const h = Math.floor(m / 60), mm = m % 60;
+  if (isAr()) return h ? `بعد ${num(h)} س ${num(mm)} د` : `بعد ${num(mm)} د`;
+  return h ? `in ${h} h ${mm} m` : `in ${mm} m`;
+}
+const FARD5 = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
+
 export function PrayerHome() {
   const { settings } = useStore();
-  const loc = settings.location;
+  return settings.location ? <PrayerDay loc={settings.location} /> : <NoLocation />;
+}
+
+function PrayerDay({ loc }: { loc: Location }) {
+  const { settings, user } = useStore();
   const [range, setRange] = useState<'day' | 'week' | 'month'>('day');
   const [monthOffset, setMonthOffset] = useState(0);
+  const [dayOffset, setDayOffset] = useState(0);
   const now = useNow(30000);
-  if (!loc) return <NoLocation />;
   const ps = settings.prayer;
   const method = methodByKey(ps.method);
   const next = nextPrayer(loc, ps, now);
-  const today = next.day;
-  const hijri = toHijri(civilDate(loc.tz, 0, now), settings.hijriAdjust);
+  const shownCivil = civilDate(loc.tz, dayOffset, now);
+  const shown = dayOffset === 0 ? next.day : computeDay(loc, ps, shownCivil);
+  const hijri = toHijri(shownCivil, settings.hijriAdjust);
   const monthRows = useMonthRows(loc, ps, monthOffset);
   const rows = range === 'day' ? [] : range === 'week' ? Array.from({ length: 7 }, (_, i) => computeDay(loc, ps, civilDate(loc.tz, i, now))) : monthRows;
   const monthDate = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
   const mh1 = toHijri(monthDate, settings.hijriAdjust), mh2 = toHijri(new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0), settings.hijriAdjust);
   const todayParts = zonedParts(now, loc.tz);
   const isToday = (d: Date) => d.getDate() === todayParts.d && d.getMonth() + 1 === todayParts.m && d.getFullYear() === todayParts.y;
+  // private prayer log for the day on screen (same store as the tracker; today uses the device date like the home screen)
+  const logKey = todayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset));
+  const rec = (user.tracker?.[logKey] || {}) as Record<string, unknown>;
+  const setRec = (p: string, v: boolean) => updateUser((u) => ({ tracker: { ...(u.tracker || {}), [logKey]: { ...(u.tracker?.[logKey] || {}), [p]: v } } }));
+  const toggleBell = (p: typeof FARD5[number]) => updatePrayer({ notify: { ...ps.notify, [p]: !ps.notify[p] } });
+  const t0 = shown.times.fajr.getTime(), t1 = shown.times.isha.getTime();
+  const pos = (d: Date) => Math.max(0, Math.min(100, ((d.getTime() - t0) / (t1 - t0)) * 100));
+  // the city's calendar day on screen, as a UTC-noon date so formatting never slips a day (DST, far-away device zone)
+  const shownDate = new Date(Date.UTC(todayParts.y, todayParts.m - 1, todayParts.d + dayOffset, 12));
 
   return (
     <main class="screen">
@@ -45,21 +69,54 @@ export function PrayerHome() {
           <button class="row" style="gap:6px" onClick={() => navigate('/prayer/city')}><Icon name="pin" /><strong>{loc.name}</strong></button>
           <small class="muted">{loc.tz}</small>
         </div>
-        <small class="muted">{fmtDate(now, loc.tz)} · {formatHijri(hijri, isAr())}</small>
-        <hr />
-        <div>
-          {PRAYERS.map((p) => (
-            <div key={p} class={`prayer-row ${p === next.name && !next.tomorrow && isToday(today.date) ? 'next' : ''} ${p === 'sunrise' ? 'sunrise' : ''}`}>
-              <span>{t(p)}{p === 'sunrise' && <span class="badge sunrise" style="margin-inline-start:8px">{isAr() ? 'حدث فلكي — ليس صلاة' : 'astronomical — not a prayer'}</span>}</span>
-              <span class="time num">{fmtTime(today.times[p], loc.tz)}</span>
-            </div>
-          ))}
+        <div class="row between" style="margin-top:6px">
+          <button class="icon-btn" aria-label={isAr() ? 'اليوم السابق' : 'Previous day'} onClick={() => setDayOffset(dayOffset - 1)}><Icon name="next" /></button>
+          <button style="text-align:center;flex:1" onClick={() => setDayOffset(0)} aria-label={isAr() ? 'العودة إلى اليوم' : 'Back to today'}>
+            <strong>{dayOffset === 0 ? (isAr() ? 'اليوم' : 'Today') : dayOffset === 1 ? (isAr() ? 'غدًا' : 'Tomorrow') : dayOffset === -1 ? (isAr() ? 'أمس' : 'Yesterday') : fmtDate(shownDate, 'UTC')}</strong>
+            <br /><small class="muted">{dayOffset >= -1 && dayOffset <= 1 ? `${fmtDate(shownDate, 'UTC')} · ` : ''}{formatHijri(hijri, isAr())}</small>
+          </button>
+          <button class="icon-btn" aria-label={isAr() ? 'اليوم التالي' : 'Next day'} onClick={() => setDayOffset(dayOffset + 1)}><Icon name="back" /></button>
         </div>
+        {dayOffset === 0 && (
+          <div class="day-bar" aria-hidden="true">
+            <span style={`width:${pos(now)}%`} />
+            {FARD5.map((p) => <i key={p} style={`inset-inline-start:${pos(shown.times[p])}%`} />)}
+            {now.getTime() >= t0 && now.getTime() <= t1 && <b style={`inset-inline-start:${pos(now)}%`} />}
+          </div>
+        )}
+        <div style="margin-top:8px">
+          {PRAYERS.map((p) => {
+            const at = shown.times[p];
+            const isNext = dayOffset === 0 && p === next.name && !next.tomorrow;
+            const past = dayOffset < 0 || (dayOffset === 0 && at.getTime() <= now.getTime());
+            const isCurrent = dayOffset === 0 && past && p === next.current && p !== 'sunrise';
+            const fard = p !== 'sunrise';
+            return (
+              <div key={p} class={`pr-row ${isNext ? 'next' : ''} ${past && !isNext ? 'past' : ''} ${p === 'sunrise' ? 'sunrise' : ''}`}>
+                {fard ? (dayOffset <= 0
+                  ? <button class={`pr-check ${past ? '' : 'ghost'}`} aria-pressed={rec[p] === true} aria-label={isAr() ? `صليتُ ${t(p)}` : `Prayed ${t(p)}`} onClick={() => setRec(p, rec[p] !== true)}><Icon name="check" /></button>
+                  : <span class="pr-check ghost" aria-hidden="true" />)
+                  : <span style="width:30px;flex:none;display:inline-flex;justify-content:center;color:var(--sunrise)"><Icon name="sunrise" /></span>}
+                <span class="grow">
+                  <span class="pr-name">{t(p)}</span>
+                  <span class="pr-sub">{p === 'sunrise' ? (isAr() ? 'حدث فلكي — ليس صلاة' : 'astronomical — not a prayer')
+                    : isNext ? untilText(at.getTime() - now.getTime())
+                    : isCurrent ? (isAr() ? 'وقتها الآن' : 'current time')
+                    : rec[p] === true ? (isAr() ? 'مسجّلة' : 'logged') : ''}</span>
+                </span>
+                {fard && <button class="pr-bell" aria-pressed={ps.notify[p as typeof FARD5[number]]} aria-label={isAr() ? `تنبيه ${t(p)}` : `${t(p)} alert`} onClick={() => toggleBell(p as typeof FARD5[number])}><Icon name={ps.notify[p as typeof FARD5[number]] ? 'bell' : 'bell-off'} /></button>}
+                <span class="time num">{fmtTime(at, loc.tz)}</span>
+              </div>
+            );
+          })}
+        </div>
+        {dayOffset === 0 && next.tomorrow && <p class="card soft" style="margin-top:8px;padding:10px 12px">{isAr() ? `الصلاة التالية: فجر الغد ${fmtTime(next.at, loc.tz)} · ${untilText(next.at.getTime() - now.getTime())}` : `Next: tomorrow’s Fajr ${fmtTime(next.at, loc.tz)} · ${untilText(next.at.getTime() - now.getTime())}`}</p>}
+        <p class="muted small" style="margin-top:8px">{isAr() ? 'الدائرة: تسجيل خاص بأنك صليت · الجرس: تنبيه هذه الصلاة.' : 'Circle: private “prayed” log · Bell: alert for that prayer.'}{!isNative ? (isAr() ? ' التنبيهات تعمل في تطبيق الهاتف.' : ' Alerts work in the phone app.') : ''}</p>
         <hr />
         <dl class="kv">
           <dt>{t('method')}</dt><dd>{isAr() ? method.ar : method.en} <span class="badge">{t('calculated')}</span></dd>
           <dt>{t('madhab')}</dt><dd>{ps.madhab === 'hanafi' ? t('hanafi') : t('shafi')}</dd>
-          <dt>{isAr() ? 'المعلمات' : 'Parameters'}</dt><dd class="num">{isAr() ? 'الفجر' : 'Fajr'} {today.params.fajrAngle}° · {isAr() ? 'العشاء' : 'Isha'} {today.params.ishaInterval ? `${today.params.ishaInterval} ${isAr() ? 'دقيقة بعد المغرب' : 'min after Maghrib'}` : `${today.params.ishaAngle}°`}</dd>
+          <dt>{isAr() ? 'المعلمات' : 'Parameters'}</dt><dd class="num">{isAr() ? 'الفجر' : 'Fajr'} {shown.params.fajrAngle}° · {isAr() ? 'العشاء' : 'Isha'} {shown.params.ishaInterval ? `${shown.params.ishaInterval} ${isAr() ? 'دقيقة بعد المغرب' : 'min after Maghrib'}` : `${shown.params.ishaAngle}°`}</dd>
           {Object.values(ps.adjust).some((x) => x) && <><dt>{t('adjustments')}</dt><dd class="num">{PRAYERS.filter((p) => ps.adjust[p]).map((p) => `${t(p)} ${ps.adjust[p] > 0 ? '+' : ''}${ps.adjust[p]}`).join(' · ')}</dd></>}
           <dt>{isAr() ? 'الموقع' : 'Location'}</dt><dd>{loc.source === 'gps' ? 'GPS' : (isAr() ? 'يدوي' : 'manual')} · {new Date(loc.updatedAt).toLocaleDateString(isAr() ? 'ar-EG' : 'en-GB')}</dd>
         </dl>
@@ -72,7 +129,7 @@ export function PrayerHome() {
           {range === 'month' && (
             <div class="row between" style="margin-bottom:6px">
               <button class="icon-btn" aria-label="prev" onClick={() => setMonthOffset(monthOffset - 1)}><Icon name="next" /></button>
-              <div style="text-align:center"><strong>{monthDate.toLocaleDateString(isAr() ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric' })}</strong><br /><small class="muted">{HIJRI_MONTHS[mh1.m - 1]}{mh1.m !== mh2.m ? ` – ${HIJRI_MONTHS[mh2.m - 1]}` : ''} {num(mh2.y)}هـ</small></div>
+              <div style="text-align:center"><strong>{monthDate.toLocaleDateString(isAr() ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric' })}</strong><br /><small class="muted">{hm(mh1.m)}{mh1.m !== mh2.m ? ` – ${hm(mh2.m)}` : ''} {num(mh2.y)}{isAr() ? 'هـ' : ' AH'}</small></div>
               <button class="icon-btn" aria-label="next" onClick={() => setMonthOffset(monthOffset + 1)}><Icon name="back" /></button>
             </div>
           )}
@@ -91,6 +148,8 @@ export function PrayerHome() {
       )}
       <div class="grid-2" style="margin-top:12px">
         <button class="btn secondary" onClick={() => navigate('/prayer/nawafil')}>{t('nawafil')}</button>
+        <button class="btn secondary" onClick={() => navigate('/library/qiyam')}>{isAr() ? 'قيام الليل' : 'Qiyam al-layl'}</button>
+        <button class="btn secondary" onClick={() => navigate('/library/tracker')}>{isAr() ? 'متتبع الصلوات' : 'Prayer tracker'}</button>
         <button class="btn secondary" onClick={() => navigate('/prayer/diagnostics')}>{t('diagnostics')}</button>
       </div>
     </main>
@@ -213,6 +272,13 @@ export function PrayerSettingsScreen() {
   );
 }
 
+/** Great-circle distance from a point to the Kaaba (21.4225° N, 39.8262° E), in km. */
+function kaabaKm(lat: number, lng: number): number {
+  const R = 6371, rad = Math.PI / 180, la1 = lat * rad, la2 = 21.4225 * rad, dla = la2 - la1, dlo = (39.8262 - lng) * rad;
+  const a = Math.sin(dla / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dlo / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(a)));
+}
+
 /* ------------------------------------------------------------------ */
 export function QiblaScreen() {
   const { settings } = useStore();
@@ -248,6 +314,7 @@ export function QiblaScreen() {
         <p class="muted">{t('qiblaBearing')}</p>
         <div class="countdown num">{fmtNum(bearing, 1)}°</div>
         <small class="muted">{loc.name} · {isAr() ? 'محسوب من الإحداثيات (دائرة عظمى) — يعمل دون إنترنت' : 'computed from coordinates (great circle) — works offline'}</small>
+        <p class="text-2 small" style="margin-top:4px">{isAr() ? `المسافة إلى الكعبة نحو ${fmtNum(kaabaKm(loc.lat, loc.lng))} كم` : `About ${fmtNum(kaabaKm(loc.lat, loc.lng))} km to the Kaaba`}</p>
         <QiblaRose bearing={bearing} heading={rel != null ? heading! : null} aligned={aligned} label={`${t('qiblaBearing')} ${bearing.toFixed(0)}`} />
         {status === 'ok' ? <p class={aligned ? 'badge ok' : 'muted small'}>{aligned ? (isAr() ? 'أنت متجه إلى القبلة' : 'Facing the qibla') : (isAr() ? `أدر الهاتف ${rel! < 180 ? 'يمينًا' : 'يسارًا'} ${num(Math.round(rel! < 180 ? rel! : 360 - rel!))}°` : `Turn ${rel! < 180 ? 'right' : 'left'} ${Math.round(rel! < 180 ? rel! : 360 - rel!)}°`)}</p>
           : <p class="notice" style="margin-top:8px">{t('compassUnavailable')}</p>}
@@ -307,14 +374,14 @@ export function NawafilScreen() {
   const now = useNow(60000);
   if (!loc) return <NoLocation />;
   const n = nightTimes(loc, settings.prayer, civilDate(loc.tz, 0, now));
-  const Row = ({ name, at, note }: { name: string; at: Date; note: string }) => (
-    <div class="prayer-row" style="flex-wrap:wrap"><span>{name}<br /><small class="muted">{note}</small></span><span class="time num">{fmtTime(at, loc.tz)}</span></div>
+  const Row = ({ name, at, note, sun }: { name: string; at: Date; note: string; sun?: boolean }) => (
+    <div class={`nw-row ${sun ? 'sunrise' : ''}`}><span><strong>{name}</strong><br /><small class="muted">{note}</small></span><span class="time num">{fmtTime(at, loc.tz)}</span></div>
   );
   return (
     <main class="screen">
       <TopBar title={t('nawafil')} onBack />
       <section class="card">
-        <Row name={t('sunrise')} at={n.sunrise} note={isAr() ? 'حدث فلكي — لا تُصلى النافلة عنده' : 'astronomical event — not a prayer time'} />
+        <Row sun name={t('sunrise')} at={n.sunrise} note={isAr() ? 'حدث فلكي — لا تُصلى النافلة عنده' : 'astronomical event — not a prayer time'} />
         <Row name={`${t('duha')} (${isAr() ? 'تذكيرك' : 'your reminder'})`} at={n.duhaReminder} note={isAr() ? `الشروق + ${num(settings.prayer.duhaOffsetMin)} دقيقة — إعداد شخصي؛ بداية الوقت الشرعي بحسب مرجعك المحلي (مثال: فتوى دار الإفتاء المصرية لمصر)` : `Sunrise + ${settings.prayer.duhaOffsetMin} min — your setting; the juristic start follows your local authority`} />
         <Row name={t('maghrib')} at={n.maghrib} note={isAr() ? 'بداية الليل في الحساب' : 'start of night in this calculation'} />
         <Row name={t('midnight')} at={n.midnight} note={isAr() ? 'منتصف ما بين المغرب والفجر التالي (ليس الساعة ١٢ ليلًا)' : 'halfway between Maghrib and next Fajr (not 00:00)'} />

@@ -1,12 +1,13 @@
 /** Mushaf page mode: the Madani mushaf (1441 AH) page by page, 15 lines, exact line breaks, with the King Fahd Complex
  *  QCF v4 page fonts (loaded on demand). Word-level taps select an ayah; selection, tafsir, bookmarks and listening
  *  reuse the reader's ayah sheet. The text itself is never modified — glyph codes come straight from the layout data. */
+import { bumpActivity, hasPageToday } from '../lib/stats';
 import { NowAyah } from '../components/NowAyah';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { getChapters, getMeta, getSurah, getMushafPage, getMushafVerses, ensureMushafFont, pageOf, juzOf, ayahDisplay, type MushafPage as PageData, type SurahText } from '../lib/content';
 import { followTick } from '../lib/audio/follow';
 import { getPlayer, subscribePlayer } from '../lib/audio/player';
-import { useStore, updateUser, updateSettings } from '../lib/store';
+import { useStore, updateUser, updateSettings, getUser } from '../lib/store';
 import { t, num, isAr } from '../lib/i18n';
 import { navigate } from '../lib/router';
 import { TopBar, Icon, useAsync, Loading, shareText, copyText, useDockHeight } from '../components/ui';
@@ -107,7 +108,9 @@ export function MushafScreen({ page, follow: followParam }: { page: number; foll
     if (!first) return;
     const [c, v] = String(first[2]).split(':').map(Number);
     const id = window.setTimeout(() => updateUser({ lastRead: { ch: c, v, page, at: Date.now(), kind: 'read' } }), 1500);
-    return () => clearTimeout(id);
+    // a page counts toward today's reading after a real dwell on it (not while flipping through)
+    const id2 = window.setTimeout(() => { if (!hasPageToday(getUser(), page)) updateUser((u) => ({ activity: bumpActivity(u, { page }) })); }, 10000);
+    return () => { clearTimeout(id); clearTimeout(id2); };
   }, [pg.data?.p]);
   // swipe
   useEffect(() => {

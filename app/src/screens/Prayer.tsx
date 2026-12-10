@@ -6,7 +6,7 @@ import { t, num, fmtTime, fmtDate, isAr, fmtNum } from '../lib/i18n';
 import { PRAYERS, computeDay, civilDate, nextPrayer, methodByKey, METHODS, CITIES, suggestMethod, qiblaBearing, nightTimes, isLocationStale, zonedParts, type PrayerName } from '../lib/prayer';
 import { reschedule, permissionState, requestPermission, pendingCount, testNotification, isNative, type PermState, exactAlarmState, openExactAlarmSetting } from '../lib/notify';
 import { navigate } from '../lib/router';
-import { TopBar, Seg, Toggle, Notice, useNow, Icon } from '../components/ui';
+import { TopBar, Seg, Toggle, Notice, useNow, Icon, navIcon } from '../components/ui';
 import { HIJRI_MONTHS_EN } from '../lib/hijri';
 const hm = (m: number) => (isAr() ? HIJRI_MONTHS : HIJRI_MONTHS_EN)[m - 1];
 import { toHijri, formatHijri, HIJRI_MONTHS } from '../lib/hijri';
@@ -47,8 +47,8 @@ function PrayerDay({ loc }: { loc: Location }) {
   const mh1 = toHijri(monthDate, settings.hijriAdjust), mh2 = toHijri(new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0), settings.hijriAdjust);
   const todayParts = zonedParts(now, loc.tz);
   const isToday = (d: Date) => d.getDate() === todayParts.d && d.getMonth() + 1 === todayParts.m && d.getFullYear() === todayParts.y;
-  // private prayer log for the day on screen (same store as the tracker; today uses the device date like the home screen)
-  const logKey = todayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset));
+  // private prayer log for the day on screen (same store as the tracker and the home screen)
+  const logKey = todayKey(shownCivil); // the city's calendar day shown in the header
   const rec = (user.tracker?.[logKey] || {}) as Record<string, unknown>;
   const setRec = (p: string, v: boolean) => updateUser((u) => ({ tracker: { ...(u.tracker || {}), [logKey]: { ...(u.tracker?.[logKey] || {}), [p]: v } } }));
   const toggleBell = (p: typeof FARD5[number]) => updatePrayer({ notify: { ...ps.notify, [p]: !ps.notify[p] } });
@@ -70,12 +70,12 @@ function PrayerDay({ loc }: { loc: Location }) {
           <small class="muted">{loc.tz}</small>
         </div>
         <div class="row between" style="margin-top:6px">
-          <button class="icon-btn" aria-label={isAr() ? 'اليوم السابق' : 'Previous day'} onClick={() => setDayOffset(dayOffset - 1)}><Icon name="next" /></button>
-          <button style="text-align:center;flex:1" onClick={() => setDayOffset(0)} aria-label={isAr() ? 'العودة إلى اليوم' : 'Back to today'}>
+          <button class="icon-btn" aria-label={isAr() ? 'اليوم السابق' : 'Previous day'} onClick={() => setDayOffset(dayOffset - 1)}><Icon name={navIcon('prev')} /></button>
+          <button class="day-title" style="text-align:center;flex:1" onClick={() => setDayOffset(0)} title={isAr() ? 'العودة إلى اليوم' : 'Back to today'}>
             <strong>{dayOffset === 0 ? (isAr() ? 'اليوم' : 'Today') : dayOffset === 1 ? (isAr() ? 'غدًا' : 'Tomorrow') : dayOffset === -1 ? (isAr() ? 'أمس' : 'Yesterday') : fmtDate(shownDate, 'UTC')}</strong>
             <br /><small class="muted">{dayOffset >= -1 && dayOffset <= 1 ? `${fmtDate(shownDate, 'UTC')} · ` : ''}{formatHijri(hijri, isAr())}</small>
           </button>
-          <button class="icon-btn" aria-label={isAr() ? 'اليوم التالي' : 'Next day'} onClick={() => setDayOffset(dayOffset + 1)}><Icon name="back" /></button>
+          <button class="icon-btn" aria-label={isAr() ? 'اليوم التالي' : 'Next day'} onClick={() => setDayOffset(dayOffset + 1)}><Icon name={navIcon('next')} /></button>
         </div>
         {dayOffset === 0 && (
           <div class="day-bar" aria-hidden="true">
@@ -128,9 +128,9 @@ function PrayerDay({ loc }: { loc: Location }) {
         <div class="card" style="overflow:auto;padding:8px">
           {range === 'month' && (
             <div class="row between" style="margin-bottom:6px">
-              <button class="icon-btn" aria-label="prev" onClick={() => setMonthOffset(monthOffset - 1)}><Icon name="next" /></button>
+              <button class="icon-btn" aria-label="prev" onClick={() => setMonthOffset(monthOffset - 1)}><Icon name={navIcon('prev')} /></button>
               <div style="text-align:center"><strong>{monthDate.toLocaleDateString(isAr() ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric' })}</strong><br /><small class="muted">{hm(mh1.m)}{mh1.m !== mh2.m ? ` – ${hm(mh2.m)}` : ''} {num(mh2.y)}{isAr() ? 'هـ' : ' AH'}</small></div>
-              <button class="icon-btn" aria-label="next" onClick={() => setMonthOffset(monthOffset + 1)}><Icon name="back" /></button>
+              <button class="icon-btn" aria-label="next" onClick={() => setMonthOffset(monthOffset + 1)}><Icon name={navIcon('next')} /></button>
             </div>
           )}
           <table class="table">

@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { back } from '../lib/router';
-import { t } from '../lib/i18n';
+import { t, isAr } from '../lib/i18n';
 
 export function TopBar({ title, onBack, right, children }: { title: string; onBack?: boolean | (() => void); right?: ComponentChildren; children?: ComponentChildren }) {
   return (
@@ -131,7 +131,21 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): { data: T | 
 }
 
 export function Loading({ error }: { error?: string | null }) {
-  if (error) return <div class="notice">تعذّر تحميل المحتوى: {error}</div>;
+  if (error) {
+    // say what happened in plain words; keep the technical text small for bug reports
+    const ar = isAr();
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const missing = /not valid JSON|Unexpected token|\b404\b/.test(error);
+    const msg = missing ? (ar ? 'هذا المحتوى غير موجود في هذه النسخة.' : 'This content is not available in this version.')
+      : offline ? (ar ? 'لا يوجد اتصال بالإنترنت، وهذا المحتوى لم يُحفظ على جهازك بعد.' : 'You are offline and this content is not saved on your device yet.')
+      : (ar ? 'تعذّر تحميل المحتوى.' : 'Could not load this content.');
+    return (
+      <div class="notice" role="alert">
+        <span>{msg}{!missing && <><br /><small class="muted" dir="ltr">{error.slice(0, 90)}</small></>}</span>
+        {missing ? <button class="act" onClick={() => back()}>{t('back')}</button> : <button class="act" onClick={() => location.reload()}>{ar ? 'إعادة المحاولة' : 'Retry'}</button>}
+      </div>
+    );
+  }
   return <p class="muted" style="padding:24px;text-align:center">…</p>;
 }
 
@@ -215,3 +229,6 @@ export function Ring({ value, max, label, center, sub, onClick }: { value: numbe
   );
   return onClick ? <button class="ring-wrap" onClick={onClick} aria-label={`${label}: ${sub || center}`}>{body}</button> : <div class="ring-wrap" role="img" aria-label={`${label}: ${sub || center}`}>{body}</div>;
 }
+
+/** Chevron for "previous"/"next" that points the right way in both writing directions. */
+export const navIcon = (dir: 'prev' | 'next') => (isAr() === (dir === 'prev') ? 'next' : 'back');

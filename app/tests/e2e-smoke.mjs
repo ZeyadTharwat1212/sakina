@@ -106,7 +106,7 @@ await page.click('.pr-row:has-text("العصر") .pr-bell');
 await page.click('button[aria-label="اليوم التالي"]');
 ok(await page.isVisible('text=غدًا'), 'Day navigation shows tomorrow');
 ok((await page.locator('.pr-check[aria-pressed]').count()) === 0, 'A future day cannot be logged');
-await page.click('button[aria-label="العودة إلى اليوم"]');
+await page.click('.day-title');
 await page.locator('.seg button:has-text("الشهر")').dispatchEvent('click');
 await page.waitForSelector('table.table');
 await shot('09-prayer-month');

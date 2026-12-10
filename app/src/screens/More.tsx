@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useStore, updateSettings, updateUser, todayKey, getSettings, type Settings } from '../lib/store';
 import { t, num, isAr, fmtTime, fmtNum } from '../lib/i18n';
 import { navigate } from '../lib/router';
-import { TopBar, Icon, Seg, Toggle, Notice, useNow, useAsync, shareText } from '../components/ui';
+import { TopBar, Icon, Seg, Toggle, Notice, useNow, useAsync, shareText, navIcon } from '../components/ui';
 import { toHijri, formatHijri, HIJRI_MONTHS } from '../lib/hijri';
 import { computeDay, civilDate, nightTimes } from '../lib/prayer';
 import { ramadanInfo, upcomingFasts, fastingFor, addDays, OCCASIONS, nextOccasion } from '../lib/calendar';
@@ -112,9 +112,9 @@ export function FastingScreen() {
       <TopBar title={ar() ? 'صائمون' : 'Fasting days'} onBack />
       <section class="card primary">
         <div class="row between">
-          <button class="icon-btn" aria-label="prev" onClick={() => setOffset(offset - 1)}><Icon name="next" /></button>
+          <button class="icon-btn" aria-label="prev" onClick={() => setOffset(offset - 1)}><Icon name={navIcon('prev')} /></button>
           <div style="text-align:center"><strong>{day.toLocaleDateString(ar() ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</strong><br /><small class="muted">{formatHijri(f.hijri, ar())}</small></div>
-          <button class="icon-btn" aria-label="next" onClick={() => setOffset(offset + 1)}><Icon name="back" /></button>
+          <button class="icon-btn" aria-label="next" onClick={() => setOffset(offset + 1)}><Icon name={navIcon('next')} /></button>
         </div>
         {f.forbidden ? <p style="margin-top:10px;text-align:center"><span class="badge">{f.forbidden}</span></p>
           : f.reasons.length ? <div style="margin-top:10px;text-align:center"><div style="font-size:1.3em;font-weight:700">{f.reasons.map((r) => r.title).join(' · ')}</div>{offset === 0 && times && now < times.times.maghrib && <small class="muted">{ar() ? 'باقي على المغرب' : 'Until Maghrib'} <span class="num">{remaining(times.times.maghrib)}</span></small>}</div>

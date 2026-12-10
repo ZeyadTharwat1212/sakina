@@ -165,6 +165,8 @@ export function updateUser(patch: Partial<UserData> | ((u: UserData) => Partial<
   emit();
 }
 export async function wipeAll() {
+  // UI conveniences kept outside the two main records go too
+  try { localStorage.removeItem('sakina.search.recent'); localStorage.removeItem('sakina.tasbih.haptics'); } catch { /* storage unavailable */ }
   settings = structuredClone(DEFAULT_SETTINGS);
   user = structuredClone(DEFAULT_USER);
   await writeKey('sakina.settings', JSON.stringify(settings));

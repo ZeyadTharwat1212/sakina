@@ -514,3 +514,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: var(--space-3) 0; }
 /* Reader top bar: the surah name wins the space; the juz/page note gives way first */
 .topbar:has(> small) h1 { flex: 1 0 auto; max-width: 62%; }
 .topbar > small { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* review fixes: 46px hit area around the 30px "prayed" circle */
+.pr-check { position: relative; }
+button.pr-check::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; }

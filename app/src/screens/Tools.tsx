@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useStore, updateUser, todayKey } from '../lib/store';
 import { t, num, isAr, fmtTime, fmtNum, frac } from '../lib/i18n';
 import { navigate } from '../lib/router';
-import { TopBar, Icon, TabIcon, Seg, Toggle, useAsync, Loading, Notice, shareText, Sheet } from '../components/ui';
+import { TopBar, Icon, TabIcon, Seg, Toggle, useAsync, Loading, Notice, shareText, Sheet, navIcon } from '../components/ui';
 import { HIJRI_MONTHS_EN } from '../lib/hijri';
 const hm = (m: number) => (isAr() ? HIJRI_MONTHS : HIJRI_MONTHS_EN)[m - 1];
 import { toHijri, formatHijri, HIJRI_MONTHS, hijriFlags } from '../lib/hijri';
@@ -75,9 +75,9 @@ export function TrackerScreen() {
       <TopBar title={isAr() ? 'متتبع الصلوات والصيام' : 'Prayer & fasting tracker'} onBack />
       <section class="card">
         <div class="row between">
-          <button class="icon-btn" aria-label="prev" onClick={() => setDay(new Date(year, month - 1, 1))}><Icon name="next" /></button>
+          <button class="icon-btn" aria-label="prev" onClick={() => setDay(new Date(year, month - 1, 1))}><Icon name={navIcon('prev')} /></button>
           <div style="text-align:center"><strong>{day.toLocaleDateString(isAr() ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric' })}</strong><br /><small class="muted">{formatHijri(hijri, isAr())}</small></div>
-          <button class="icon-btn" aria-label="next" onClick={() => setDay(new Date(year, month + 1, 1))}><Icon name="back" /></button>
+          <button class="icon-btn" aria-label="next" onClick={() => setDay(new Date(year, month + 1, 1))}><Icon name={navIcon('next')} /></button>
         </div>
         <div class="cal">
           {(isAr() ? ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'] : ['Sa', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr']).map((d) => <span key={d} class="cal-h">{d}</span>)}
@@ -90,7 +90,7 @@ export function TrackerScreen() {
         </div>
       </section>
       {settings.showProgress && (
-        <button class="card" style="margin-top:12px;width:100%" onClick={() => navigate('/library/stats')} aria-label={isAr() ? 'تقدّمي' : 'My progress'}>
+        <button class="card" style="margin-top:12px;width:100%" onClick={() => navigate('/library/stats')} title={isAr() ? 'تقدّمي' : 'My progress'}>
           <div class="stats-3">
             <div class="stat"><strong class="num">{num(week.prayers)}</strong><span>{isAr() ? 'صلاة في ٧ أيام' : 'prayers in 7 days'}</span><small class="muted">{frac(week.prayers, 35)}</small></div>
             <div class="stat"><strong class="num">{num(pRun)}</strong><span>{isAr() ? 'أيام بخمس صلوات' : 'days with all 5'}</span><small class="muted">{isAr() ? 'متتالية' : 'in a row'}</small></div>
@@ -150,9 +150,9 @@ export function HijriScreen() {
       <TopBar title={t('hijri')} onBack />
       <section class="card">
         <div class="row between">
-          <button class="icon-btn" aria-label="prev" onClick={() => setView(new Date(y, m - 1, 1))}><Icon name="next" /></button>
+          <button class="icon-btn" aria-label="prev" onClick={() => setView(new Date(y, m - 1, 1))}><Icon name={navIcon('prev')} /></button>
           <div style="text-align:center"><strong>{view.toLocaleDateString(isAr() ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric' })}</strong><br /><small class="muted">{hm(h1.m)}{h1.m !== h2.m ? ` – ${hm(h2.m)}` : ''} {num(h2.y)}{isAr() ? 'هـ' : ' AH'}</small></div>
-          <button class="icon-btn" aria-label="next" onClick={() => setView(new Date(y, m + 1, 1))}><Icon name="back" /></button>
+          <button class="icon-btn" aria-label="next" onClick={() => setView(new Date(y, m + 1, 1))}><Icon name={navIcon('next')} /></button>
         </div>
         <div class="cal">
           {(isAr() ? ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'] : ['Sa', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr']).map((d) => <span key={d} class="cal-h">{d}</span>)}
@@ -190,10 +190,12 @@ export function KhatmaScreen() {
   const meta = useAsync(getMeta, []);
   const chapters = useAsync(getChapters, []);
   const [days, setDays] = useState(user.khatma?.days || 30);
+  const [fromHere, setFromHere] = useState(false); // start the plan from the last-read page instead of page 1
   if (!meta.data || !chapters.data) return <main class="screen"><TopBar title={isAr() ? 'خطة الختمة' : 'Khatma plan'} onBack /><Loading /></main>;
   const total = meta.data.mushaf.pages;
   const plan = user.khatma;
-  const start = () => updateUser({ khatma: { startDate: todayKey(), days, startPage: 1, createdAt: Date.now() } });
+  const herePage = user.lastRead?.page || 1;
+  const start = () => updateUser({ khatma: { startDate: todayKey(), days, startPage: fromHere && herePage > 1 && herePage < total ? herePage : 1, createdAt: Date.now() } });
   // Pages from the plan's start page to the end are spread evenly over its days (a rebalance restarts from the last-read page).
   const planDays = plan?.days || days;
   const pagesLeft = plan ? total - plan.startPage + 1 : total;
@@ -212,7 +214,8 @@ export function KhatmaScreen() {
         <section class="card">
           <p class="text-2">{isAr() ? `اختر مدة الختمة؛ تُحسب الحصة اليومية من مصحف المدينة (${num(total)} صفحة).` : `Choose the duration; the daily share is computed from the Madani mushaf (${total} pages).`}</p>
           <div class="chips" style="margin:12px 0">{[7, 10, 15, 30, 60, 90].map((d) => <button key={d} class="chip" aria-pressed={days === d} onClick={() => setDays(d)}>{num(d)} {isAr() ? 'يومًا' : 'days'}</button>)}</div>
-          <p class="small">{isAr() ? `≈ ${num(Math.ceil(total / days))} صفحة يوميًا` : `≈ ${Math.ceil(total / days)} pages/day`}</p>
+          {herePage > 1 && herePage < total && <div style="margin-bottom:12px"><Seg value={fromHere ? 'here' : 'start'} options={[{ v: 'start', label: isAr() ? 'من أول المصحف' : 'From the beginning' }, { v: 'here', label: isAr() ? `من موضعي (صفحة ${num(herePage)})` : `From my place (p. ${herePage})` }]} onChange={(v) => setFromHere(v === 'here')} /></div>}
+          <p class="small">{isAr() ? `≈ ${num(Math.ceil((total - (fromHere ? herePage - 1 : 0)) / days))} صفحة يوميًا` : `≈ ${Math.ceil((total - (fromHere ? herePage - 1 : 0)) / days)} pages/day`}</p>
           <button class="btn" style="margin-top:12px" onClick={start}>{isAr() ? 'ابدأ الخطة' : 'Start'}</button>
           <p class="muted small" style="margin-top:12px">{isAr() ? 'القراءة الحرة ممكنة دائمًا دون خطة. الخطة لا ترسل تنبيهات توبيخ، وتُعاد موازنة ما تبقى عند تعديلها.' : 'Free reading is always possible. No scolding reminders.'}</p>
         </section>
@@ -243,7 +246,7 @@ export function AsmaScreen() {
   if (!d.data) return <main class="screen"><TopBar title={isAr() ? 'أسماء الله الحسنى' : 'Names of Allah'} onBack /><Loading error={d.error} /></main>;
   const names = d.data.names.map((n, i) => ({ ...n, no: i + 1 }));
   const todayIdx = Math.floor(Date.now() / 86400000) % names.length; // same pick as the home screen card
-  const nq = q.trim().toLowerCase();
+  const nq = q.trim().toLowerCase().replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
   const strip = (x: string) => x.replace(/[ً-ْٰـ]/g, '').replace(/[أإآٱ]/g, 'ا');
   const list = nq ? names.filter((n) => strip(n.ar).includes(strip(nq)) || n.tr.toLowerCase().includes(nq) || (n.meaning || '').includes(nq) || String(n.no) === nq) : names;
   const today = names[todayIdx];

@@ -46,7 +46,7 @@ export function QuranIndex() {
           </button>
           {settings.showProgress && <>
             <div class="progress" style="margin-top:10px" role="progressbar" aria-valuenow={user.lastRead.page} aria-valuemax={m.mushaf.pages} aria-label={isAr() ? 'موضعك في المصحف' : 'Your place in the mushaf'}><div style={`width:${(user.lastRead.page / m.mushaf.pages) * 100}%`} /></div>
-            <div class="row between" style="margin-top:6px"><small class="muted">{isAr() ? `الجزء ${num(juzOf(m, user.lastRead.ch, user.lastRead.v))} · ${frac(user.lastRead.page, m.mushaf.pages)}` : `Juz ${juzOf(m, user.lastRead.ch, user.lastRead.v)} · ${user.lastRead.page}/${m.mushaf.pages}`}</small><small class="muted">{isAr() ? `قرأتَ اليوم: ${num(pagesToday)}${settings.dailyPages ? ` من ${num(settings.dailyPages)}` : ''} صفحة` : `Today: ${pagesToday}${settings.dailyPages ? `/${settings.dailyPages}` : ''} pages`}</small></div>
+            <div class="row between" style="margin-top:6px"><small class="muted">{isAr() ? `الجزء ${num(juzOf(m, user.lastRead.ch, user.lastRead.v))} · ${frac(user.lastRead.page, m.mushaf.pages)}` : `Juz ${juzOf(m, user.lastRead.ch, user.lastRead.v)} · ${user.lastRead.page}/${m.mushaf.pages}`}</small><small class="muted">{isAr() ? `صفحات اليوم: ${settings.dailyPages ? frac(pagesToday, settings.dailyPages) : num(pagesToday)}` : `Today: ${pagesToday}${settings.dailyPages ? `/${settings.dailyPages}` : ''} pages`}</small></div>
           </>}
           <div class="row" style="gap:8px;margin-top:10px">
             <button class="btn sm" onClick={() => navigate(`/quran/page/${user.lastRead!.page}`)}>{isAr() ? 'افتح المصحف' : 'Open mushaf'}</button>

@@ -95,3 +95,12 @@ export function fmtDate(d: Date, tz?: string): string {
     return new Intl.DateTimeFormat(numLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: tz }).format(d);
   } catch { return d.toDateString(); }
 }
+
+/** Arabic counted nouns (agreement follows the last two digits): days and mushaf pages. */
+function arCount(n: number, one: string, two: string, few: string, many: string, hundred: string): string {
+  if (n === 1) return one; if (n === 2) return two;
+  const r = n % 100;
+  return `${num(n)} ${r >= 3 && r <= 10 ? few : r >= 11 ? many : hundred}`;
+}
+export const daysWord = (n: number) => isAr() ? arCount(n, 'يوم واحد', 'يومان', 'أيام', 'يومًا', 'يوم') : `${n} day${n === 1 ? '' : 's'}`;
+export const pagesWord = (n: number) => isAr() ? arCount(n, 'صفحة واحدة', 'صفحتان', 'صفحات', 'صفحة', 'صفحة') : `${n} page${n === 1 ? '' : 's'}`;

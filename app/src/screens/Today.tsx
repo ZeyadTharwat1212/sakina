@@ -69,12 +69,13 @@ export function Today() {
   const fastToday = fastingFor(addDays(civilNow, 0), settings.hijriAdjust);
   const fastTomorrow = fastingFor(addDays(civilNow, 1), settings.hijriAdjust);
   // Tracker prompt: the most recent prayer whose time has passed today and is not yet logged or skipped
-  const trk = (user.tracker?.[todayKey()] || {}) as Record<string, boolean | string[]>;
+  const prayerDay = todayKey(civilNow); // prayers are logged under the city's calendar day, like the prayer screen
+  const trk = (user.tracker?.[prayerDay] || {}) as Record<string, boolean | string[]>;
   const passed = next ? (['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const).filter((p) => next.day.times[p].getTime() <= now.getTime()) : [];
   const askPrayer = passed.length ? passed[passed.length - 1] : null;
   const skipped = (trk.skipped as string[] | undefined) || [];
   const showAsk = askPrayer && !trk[askPrayer] && !skipped.includes(askPrayer);
-  const setTrk = (patch: Record<string, boolean | string[]>) => updateUser((u) => ({ tracker: { ...(u.tracker || {}), [todayKey()]: { ...(u.tracker?.[todayKey()] || {}), ...patch } } }));
+  const setTrk = (patch: Record<string, boolean | string[]>) => updateUser((u) => ({ tracker: { ...(u.tracker || {}), [prayerDay]: { ...(u.tracker?.[prayerDay] || {}), ...patch } } }));
 
   return (
     <main class="screen">
@@ -117,7 +118,7 @@ export function Today() {
       {isNative && loc && perm !== 'granted' && <div style="margin-top:12px"><Notice action={t('enable')} onAction={() => navigate('/prayer/diagnostics')}>{t('notificationsOff')}</Notice></div>}
 
       {/* Daily goals: prayers, Quran pages, adhkar + the week at a glance (private; hidden with "show progress" off) */}
-      {settings.showProgress && !hidden.has('goals') && <GoalsCard />}
+      {settings.showProgress && !hidden.has('goals') && <GoalsCard prayerDay={prayerDay} />}
 
       {/* Quick tools */}
       {!hidden.has('tools') && <div style="margin-top:14px"><ToolsGrid ids={['qibla', 'tasbih', 'tracker', 'mosques', 'reciters', 'khatma', 'hijri', 'asma', 'ramadan', 'fasting', 'qiyam', 'cards']} /><button class="btn ghost sm block" style="margin-top:4px" onClick={() => navigate('/library')}>{isAr() ? 'كل الأدوات' : 'All tools'}</button></div>}
@@ -189,7 +190,7 @@ export function Today() {
           <h2 style="margin:20px 0 8px">{isAr() ? 'رحلة اليوم' : 'Your day'}</h2>
           <div class="list">
             {!hidden.has('wird') && <button class="list-item" onClick={() => navigate(user.khatma ? '/library/khatma' : '/quran')}><Icon name="book" /><span class="grow"><span class="title">{t('dailyWird')}</span><br /><span class="sub">{user.khatma ? (isAr() ? 'حصة اليوم من خطة الختمة' : 'Today’s khatma share') : (isAr() ? 'صفحة أو أكثر من حيث توقفت — بلا خطة إجبارية' : 'A page or more from where you stopped')}</span></span>{dayLog.wird && <span class="badge ok">✓</span>}</button>}
-            {!hidden.has('tracker') && <button class="list-item" onClick={() => navigate('/library/tracker')}><Icon name="check" /><span class="grow"><span class="title">{isAr() ? 'متتبع الصلوات' : 'Prayer tracker'}</span><br /><span class="sub">{(() => { const r = user.tracker?.[todayKey()] || {}; const n = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].filter((p) => (r as Record<string, boolean>)[p]).length; return isAr() ? `${frac(n, 5)} اليوم` : `${n} / 5 today`; })()}</span></span></button>}
+            {!hidden.has('tracker') && <button class="list-item" onClick={() => navigate('/library/tracker')}><Icon name="check" /><span class="grow"><span class="title">{isAr() ? 'متتبع الصلوات' : 'Prayer tracker'}</span><br /><span class="sub">{(() => { const r = user.tracker?.[prayerDay] || {}; const n = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].filter((p) => (r as Record<string, boolean>)[p]).length; return isAr() ? `${frac(n, 5)} اليوم` : `${n} / 5 today`; })()}</span></span></button>}
             {!hidden.has('nawafil') && <button class="list-item" onClick={() => navigate('/prayer/nawafil')}><Icon name="sun" /><span class="grow"><span class="title">{t('nawafil')}</span><br /><span class="sub">{isAr() ? 'الضحى، منتصف الليل، الثلث الأخير — بمصدر الحساب' : 'Duha, midnight, last third'}</span></span></button>}
             {!hidden.has('hadith') && hadith && (
               <button class="list-item" onClick={() => navigate(`/library/hadith/nawawi40/${nawawi.data!.chapter}/${hadith.id}`)}><Icon name="library" />

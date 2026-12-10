@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core';
 /** Sections 32–33: settings, accessibility, privacy, export/delete. */
 import { useEffect, useState } from 'preact/hooks';
 import { useStore, updateSettings, wipeAll, exportAll } from '../lib/store';
-import { t, num, isAr, frac } from '../lib/i18n';
+import { t, num, isAr, frac, pagesWord } from '../lib/i18n';
 import { navigate } from '../lib/router';
 import { TopBar, Seg, Toggle, Sheet, shareText, useAsync, Icon } from '../components/ui';
 import { toHijri, formatHijri } from '../lib/hijri';
@@ -73,7 +73,7 @@ export function SettingsScreen() {
           <Toggle label={t('simpleMode')} checked={settings.simpleMode} onChange={(v) => updateSettings({ simpleMode: v })} />
           <Toggle label={t('reduceMotion')} checked={settings.reduceMotion} onChange={(v) => updateSettings({ reduceMotion: v })} />
           <Toggle label={isAr() ? 'إظهار التقدم الشخصي' : 'Show personal progress'} sub={isAr() ? 'لا يُحسب ثواب ولا يُقيَّم إيمان — مجرد متابعة خاصة' : 'No reward counting, no judgement — private tracking only'} checked={settings.showProgress} onChange={(v) => updateSettings({ showProgress: v })} />
-          <button class="btn secondary sm block" style="margin-top:10px" onClick={() => navigate('/library/stats')}>{isAr() ? `تقدّمي وهدف القراءة اليومي (${settings.dailyPages ? num(settings.dailyPages) + ' صفحة' : 'بلا هدف'})` : `My progress & daily reading goal (${settings.dailyPages || 'none'})`}</button>
+          <button class="btn secondary sm block" style="margin-top:10px" onClick={() => navigate('/library/stats')}>{isAr() ? `تقدّمي وهدف القراءة اليومي (${settings.dailyPages ? pagesWord(settings.dailyPages) : 'بلا هدف'})` : `My progress & daily reading goal (${settings.dailyPages || 'none'})`}</button>
         </section>
         <section class="card">
           <h2>{isAr() ? 'الاستماع آية بآية' : 'Ayah-by-ayah audio'}</h2>

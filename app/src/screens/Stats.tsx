@@ -2,19 +2,20 @@
  *  Everything is derived from what the user logged on this device (lib/stats.ts) — no reward counting, no ranking. */
 import { useState } from 'preact/hooks';
 import { useStore, updateSettings, todayKey } from '../lib/store';
-import { num, isAr, frac, fmtNum } from '../lib/i18n';
+import { num, isAr, frac, fmtNum, daysWord } from '../lib/i18n';
 import { navigate } from '../lib/router';
 import { TopBar, Icon, Ring, Seg } from '../components/ui';
 import { dayStats, currentStreak, bestStreak, lastDays, totals, prayerStreak, type DayStats } from '../lib/stats';
 
 const WD_AR = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'], WD_EN = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const dateOf = (key: string) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d, 12); };
-export const daysWord = (n: number) => isAr() ? (n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n >= 3 && n <= 10 ? `${num(n)} أيام` : `${num(n)} يومًا`) : `${n} day${n === 1 ? '' : 's'}`;
+export { daysWord };
 
 /** Compact card for the home screen: three rings (prayers, Quran pages, adhkar), the week at a glance and the current run. */
-export function GoalsCard() {
+export function GoalsCard({ prayerDay }: { prayerDay?: string }) {
   const { user, settings } = useStore();
-  const today = dayStats(user, todayKey());
+  // prayers follow the city's calendar day (as on the prayer screen); pages and adhkar follow the device day
+  const today = { ...dayStats(user, todayKey()), prayers: dayStats(user, prayerDay || todayKey()).prayers };
   const goal = settings.dailyPages;
   const streak = currentStreak(user);
   const week = lastDays(user, 7);
@@ -23,7 +24,7 @@ export function GoalsCard() {
     <section class="card goals" style="margin-top:12px">
       <div class="row between">
         <h2 style="margin:0">{isAr() ? 'هدف اليوم' : 'Today’s goals'}</h2>
-        <button class="btn ghost sm" onClick={() => navigate('/library/stats')} aria-label={isAr() ? 'تقدّمي' : 'My progress'}>
+        <button class="btn ghost sm" onClick={() => navigate('/library/stats')} aria-label={`${isAr() ? 'تقدّمي' : 'My progress'}${streak > 0 ? ` — ${daysWord(streak)} ${isAr() ? 'متتالية' : 'in a row'}` : ''}`}>
           {streak > 0 && <span class="streak-chip"><Icon name="flame" />{daysWord(streak)}</span>}
           <Icon name="chart" />
         </button>

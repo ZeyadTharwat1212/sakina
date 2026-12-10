@@ -1,1 +1,1 @@
-New: daily goals and streak, My progress screen, hifz test, log prayers and per-prayer alert bell from the prayer list, after-prayer tasbih, upcoming Hijri occasions.
+A completely new look: a mihrab for the next prayer, Kufic titles, calmer colours and a clearer tab bar. Plus tidier forms.

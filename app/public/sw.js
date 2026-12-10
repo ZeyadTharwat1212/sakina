@@ -2,7 +2,7 @@
 const VERSION = 'sakina-v1';            // stamped per build by scripts/postbuild.mjs (sakina-YYYYMMDDHHMM)
 const STATIC = 'sakina-static-v1';      // immutable files kept across app updates: QCF page fonts, versioned mushaf pages
 const PHOTOS = 'sakina-photos-v1';      // reciter photos from Wikimedia Commons — kept across app updates
-const SHELL = ['./', './index.html', './manifest.webmanifest', './content/quran/chapters.json', './content/quran/meta.json', './content/adhkar/azkar.json', './content/ledger.json', './fonts/ReadexPro-VF.woff2', './fonts/KFGQPC-HafsSmart.woff2', './fonts/NotoNaskhArabic-VF.ttf', './mushaf/font-map.json'];
+const SHELL = ['./', './index.html', './manifest.webmanifest', './content/quran/chapters.json', './content/quran/meta.json', './content/adhkar/azkar.json', './content/ledger.json', './fonts/ReadexPro-VF.woff2', './fonts/ReemKufi-Arabic-VF.woff2', './fonts/ReemKufi-Latin-VF.woff2', './fonts/IBMPlexSansArabic-Regular.woff2', './fonts/IBMPlexSansArabic-Medium.woff2', './fonts/IBMPlexSansArabic-SemiBold.woff2', './fonts/KFGQPC-HafsSmart.woff2', './fonts/NotoNaskhArabic-VF.ttf', './mushaf/font-map.json'];
 
 self.addEventListener('install', (e) => {
   // cache: 'reload' — never precache a stale copy from the browser's HTTP cache
